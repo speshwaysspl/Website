@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "start": "nodemon index.js",
+    "prerender": "node scripts/prerenderMeta.js",
     "test": "echo \"Error: no test specified\" && exit 1",
     "data:import": "node seeder",
     "data:destroy": "node seeder -d"

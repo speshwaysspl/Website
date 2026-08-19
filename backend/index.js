@@ -2,6 +2,7 @@ const express = require('express');
 const dotenv = require('dotenv');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 const multer = require('multer');
 const compression = require('compression');
 const helmet = require('helmet');
@@ -285,6 +286,16 @@ app.get(/(.*)/, (req, res) => {
 
   const indexFile = path.join(__dirname, '../frontend/dist/index.html');
 
+  // Prerendered per-route shell (see scripts/prerenderMeta.js) — carries the
+  // real title/description/canonical in the raw HTML for known static
+  // routes, instead of every route serving the identical generic shell.
+  // Falls back to the generic index.html if the route wasn't prerendered
+  // (dynamic routes, keyword pages, or a build that hasn't run the
+  // prerender step yet).
+  const prerenderedFileName = `${req.path.replace(/^\//, '').replace(/\//g, '__')}.html`;
+  const prerenderedFile = path.join(__dirname, '../frontend/dist/__prerendered__', prerenderedFileName);
+  const fileToServe = req.path !== '/' && fs.existsSync(prerenderedFile) ? prerenderedFile : indexFile;
+
   // Set headers for SPA fallback too
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
@@ -299,7 +310,7 @@ app.get(/(.*)/, (req, res) => {
     return res.status(404).sendFile(indexFile);
   }
 
-  res.sendFile(indexFile);
+  res.sendFile(fileToServe);
 });
 
 // Error handling middleware
