@@ -11,6 +11,12 @@ const jobSchema = new mongoose.Schema({
     required: true,
     trim: true,
   },
+  slug: {
+    type: String,
+    unique: true,
+    sparse: true,
+    index: true
+  },
   description: {
     type: String,
     required: true,

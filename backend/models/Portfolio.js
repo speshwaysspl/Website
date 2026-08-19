@@ -6,6 +6,12 @@ const portfolioSchema = new mongoose.Schema({
     required: true,
     trim: true
   },
+  slug: {
+    type: String,
+    unique: true,
+    sparse: true,
+    index: true
+  },
   category: {
     type: String,
     required: true,
@@ -20,6 +26,15 @@ const portfolioSchema = new mongoose.Schema({
     type: String,
     enum: ['upcoming', 'in_progress', 'completed'],
     default: 'upcoming'
+  },
+  hideTitle: {
+    type: Boolean,
+    default: false
+  },
+  projectType: {
+    type: String,
+    enum: ['app', 'website'],
+    default: 'app'
   },
   demoUrl: {
     type: String,
@@ -36,6 +51,15 @@ const portfolioSchema = new mongoose.Schema({
   technologies: [{
     type: String,
     trim: true
+  }],
+  howItWorks: [{
+    title: { type: String, trim: true },
+    description: { type: String, trim: true }
+  }],
+  appFeatures: [{
+    icon: { type: String, trim: true, default: 'Sparkles' },
+    title: { type: String, trim: true },
+    description: { type: String, trim: true }
   }],
   color: {
     type: String,

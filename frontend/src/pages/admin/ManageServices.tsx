@@ -7,11 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-import { Plus, Edit, Trash2, ArrowLeft, LogOut } from 'lucide-react';
+import AdminLayout from '@/components/admin/AdminLayout';
+import { Plus, Edit, Trash2, X } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 
 const ManageServices = () => {
@@ -138,122 +136,112 @@ const ManageServices = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <section className="pt-32 pb-20">
-          <div className="container mx-auto px-4">
-            <div className="text-center">Loading...</div>
-          </div>
-        </section>
-        <Footer />
-      </div>
+      <AdminLayout title="Services" description="Add, edit, or delete services">
+        <div className="text-center py-16 text-muted-foreground">Loading...</div>
+      </AdminLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <Helmet>
         <title>Admin – Manage Services | Speshway Solutions</title>
         <meta name="robots" content="noindex,nofollow" />
         <link rel="canonical" href="https://www.speshway.com/admin/services" />
       </Helmet>
-      <Navbar />
-      
-      <section className="pt-28 sm:pt-32 pb-14 sm:pb-20">
-        <div className="container mx-auto px-4">
-          <div className="max-w-6xl mx-auto">
-            <div className="mb-8">
-              <h1 className="text-3xl font-bold text-foreground mb-2">Manage Services</h1>
-              <p className="text-muted-foreground">Add, edit, or delete services</p>
-              <div className="mt-4">
-                <Button variant="ghost" onClick={() => navigate('/admin/dashboard')}>
-                  <ArrowLeft size={16} className="mr-2" />
-                  Back to Dashboard
+      <AdminLayout title="Services" description="Add, edit, or delete services">
+            <div className="mb-6 space-y-6">
+              {!isDialogOpen && (
+                <Button onClick={() => { resetForm(); setIsDialogOpen(true); }}>
+                  <Plus size={16} className="mr-2" />
+                  Add New Service
                 </Button>
-              </div>
-            </div>
+              )}
 
-            <div className="mb-6">
-              <Dialog open={isDialogOpen} onOpenChange={(open) => {
-                setIsDialogOpen(open);
-                if (!open) resetForm();
-              }}>
-                <DialogTrigger asChild>
-                  <Button onClick={() => resetForm()}>
-                    <Plus size={16} className="mr-2" />
-                    Add New Service
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>{editingService ? 'Edit Service' : 'Add New Service'}</DialogTitle>
-                    <DialogDescription>
-                      {editingService ? 'Update the service details' : 'Create a new service'}
-                    </DialogDescription>
-                  </DialogHeader>
-                  <form onSubmit={handleSubmit} className="space-y-4">
+              {isDialogOpen && (
+                <Card className="bg-card/50 backdrop-blur-sm border-border">
+                  <CardHeader className="flex flex-row items-start justify-between space-y-0">
                     <div>
-                      <Label htmlFor="title">Title</Label>
-                      <Input
-                        id="title"
-                        value={formData.title}
-                        onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                        required
-                      />
+                      <CardTitle>{editingService ? 'Edit Service' : 'Add New Service'}</CardTitle>
+                      <CardDescription>
+                        {editingService ? 'Update the service details' : 'Create a new service'}
+                      </CardDescription>
                     </div>
-                    <div>
-                      <Label htmlFor="description">Description</Label>
-                      <Textarea
-                        id="description"
-                        value={formData.description}
-                        onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="features">Features (one per line)</Label>
-                      <Textarea
-                        id="features"
-                        value={formData.features}
-                        onChange={(e) => setFormData({ ...formData, features: e.target.value })}
-                        placeholder="Feature 1&#10;Feature 2&#10;Feature 3"
-                      />
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => { setIsDialogOpen(false); resetForm(); }}
+                      aria-label="Close form"
+                    >
+                      <X size={18} />
+                    </Button>
+                  </CardHeader>
+                  <CardContent>
+                    <form onSubmit={handleSubmit} className="space-y-4">
                       <div>
-                        <Label htmlFor="icon">Icon Name</Label>
+                        <Label htmlFor="title">Title</Label>
                         <Input
-                          id="icon"
-                          value={formData.icon}
-                          onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
-                          placeholder="Code, Smartphone, Cloud, etc."
+                          id="title"
+                          value={formData.title}
+                          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                          required
                         />
                       </div>
                       <div>
-                        <Label htmlFor="index">Index (Order)</Label>
-                        <Input
-                          id="index"
-                          type="number"
-                          value={formData.index}
-                          onChange={(e) => setFormData({ ...formData, index: Number(e.target.value) || 0 })}
-                          placeholder="0"
+                        <Label htmlFor="description">Description</Label>
+                        <Textarea
+                          id="description"
+                          value={formData.description}
+                          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                          required
                         />
                       </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button type="submit" className="flex-1">
-                        {editingService ? 'Update' : 'Create'}
-                      </Button>
-                      <Button type="button" variant="outline" onClick={() => {
-                        setIsDialogOpen(false);
-                        resetForm();
-                      }}>
-                        Cancel
-                      </Button>
-                    </div>
-                  </form>
-                </DialogContent>
-              </Dialog>
+                      <div>
+                        <Label htmlFor="features">Features (one per line)</Label>
+                        <Textarea
+                          id="features"
+                          value={formData.features}
+                          onChange={(e) => setFormData({ ...formData, features: e.target.value })}
+                          placeholder="Feature 1&#10;Feature 2&#10;Feature 3"
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="icon">Icon Name</Label>
+                          <Input
+                            id="icon"
+                            value={formData.icon}
+                            onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
+                            placeholder="Code, Smartphone, Cloud, etc."
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="index">Index (Order)</Label>
+                          <Input
+                            id="index"
+                            type="number"
+                            value={formData.index}
+                            onChange={(e) => setFormData({ ...formData, index: Number(e.target.value) || 0 })}
+                            placeholder="0"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button type="submit" className="flex-1">
+                          {editingService ? 'Update' : 'Create'}
+                        </Button>
+                        <Button type="button" variant="outline" onClick={() => {
+                          setIsDialogOpen(false);
+                          resetForm();
+                        }}>
+                          Cancel
+                        </Button>
+                      </div>
+                    </form>
+                  </CardContent>
+                </Card>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -311,12 +299,8 @@ const ManageServices = () => {
                 <p className="text-muted-foreground">No services found. Add your first service!</p>
               </div>
             )}
-          </div>
-        </div>
-      </section>
-
-      <Footer />
-    </div>
+      </AdminLayout>
+    </>
   );
 };
 

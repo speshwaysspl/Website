@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Code, Zap, Shield, TrendingUp, CheckCircle, MapPin, Briefcase, PhoneCall, Sparkles, ChevronRight, LayoutTemplate, Layers, Cpu, Globe, Database, MonitorSmartphone } from "lucide-react";
+import { ArrowRight, Code, Zap, Shield, TrendingUp, CheckCircle, MapPin, Briefcase, PhoneCall, LayoutTemplate, Layers, Cpu, Globe, Database, MonitorSmartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import Navbar from "@/components/Navbar";
@@ -12,6 +12,8 @@ import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { getOptimizedImageUrl } from "@/lib/utils";
 import { SEO_KEYWORDS, SPESHWAY_INTERNAL_LINK_PAGES } from "@/lib/seo-utils";
+import { getTechIcon } from "@/lib/tech-icons";
+import DotField from "@/components/DotField";
 
 function AnimatedCounter({ from, to, suffix = "", duration = 2.5 }: { from: number, to: number, suffix?: string, duration?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -119,11 +121,6 @@ const Home = () => {
     queryFn: () => api.get('/home-banners').then(res => res.data),
   });
 
-  const { data: settings } = useQuery({
-    queryKey: ['settings'],
-    queryFn: () => api.get('/settings').then(res => res.data),
-  });
-
   const { data: latestProjects } = useQuery({
     queryKey: ['projects', 'latest'],
     queryFn: () => api.get('/portfolios').then(res => res.data?.slice(0, 3)),
@@ -212,24 +209,28 @@ const Home = () => {
         {/* Subtle grid pattern overlay */}
         <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-[0.02] pointer-events-none" />
 
+        {/* Interactive dot field, tuned to the site's indigo/teal/fuchsia palette */}
+        <div className="absolute inset-0 pointer-events-none">
+          <DotField
+            dotRadius={3}
+            dotSpacing={9}
+            cursorRadius={450}
+            cursorForce={0.1}
+            bulgeOnly
+            bulgeStrength={40}
+            glowRadius={140}
+            sparkle={false}
+            waveAmplitude={0}
+            gradientFrom="rgba(129, 140, 248, 0.5)"
+            gradientTo="rgba(45, 212, 191, 0.35)"
+            glowColor="#030712"
+          />
+        </div>
+
         <motion.div
           style={{ y: heroY, opacity: heroOpacity, scale: heroScale }}
           className="container mx-auto px-4 relative z-10 flex flex-col items-center text-center"
         >
-          {/* Badge */}
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
-            className="mb-10 inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-indigo-500/20 bg-indigo-500/10 backdrop-blur-xl hover:bg-indigo-500/20 transition-colors cursor-pointer group shadow-[0_0_30px_rgba(99,102,241,0.15)]"
-          >
-            <Sparkles className="w-4 h-4 text-teal-400 group-hover:text-teal-300 transition-colors" />
-            <span className="text-sm font-semibold text-indigo-100 tracking-wide">
-              {settings?.welcomeBadgeText || 'Welcome to the Future of IT'}
-            </span>
-            <ChevronRight className="w-4 h-4 text-indigo-300 group-hover:translate-x-1 transition-transform" />
-          </motion.div>
-
           {/* Main Title */}
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
@@ -309,6 +310,7 @@ const Home = () => {
                       <img
                         src={client.logo}
                         alt={client.name}
+                        loading="lazy"
                         className="h-10 w-auto object-contain drop-shadow-md opacity-50 hover:opacity-100 saturate-0 hover:saturate-100 transition-all duration-300 cursor-pointer"
                       />
                     )}
@@ -320,6 +322,7 @@ const Home = () => {
                       <img
                         src={client.logo}
                         alt={client.name}
+                        loading="lazy"
                         className="h-10 w-auto object-contain drop-shadow-md opacity-50 hover:opacity-100 saturate-0 hover:saturate-100 transition-all duration-300 cursor-pointer"
                       />
                     )}
@@ -445,6 +448,7 @@ const Home = () => {
                         <img
                           src={item.image}
                           alt={item.title}
+                          loading="lazy"
                           className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105 opacity-80"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#0a0f1c] via-[#0a0f1c]/40 to-transparent"></div>
@@ -537,10 +541,10 @@ const Home = () => {
                 viewport={{ once: true, margin: "-50px" }}
                 transition={{ delay: i * 0.15, duration: 0.6 }}
                 className="group cursor-pointer"
-                onClick={() => navigate(`/projects/${project._id || i}`)}
+                onClick={() => navigate(`/projects/${project.slug || project._id || i}`)}
               >
                 <div className="relative overflow-hidden rounded-2xl mb-6 aspect-[4/3] bg-card border border-white/5 shadow-2xl">
-                  <img src={getOptimizedImageUrl(project.image?.url)} alt={project.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100" />
+                  <img src={getOptimizedImageUrl(project.image?.url)} alt={project.title} loading="lazy" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100" />
                   <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-6">
                     <span className="text-indigo-400 font-semibold text-sm">View Case Study &rarr;</span>
                   </div>
@@ -590,13 +594,17 @@ const Home = () => {
               {[
                 "React.js", "Next.js", "Node.js", "TypeScript", "MongoDB", "AWS", "Docker", "Kubernetes", "GraphQL", "PostgreSQL",
                 "React.js", "Next.js", "Node.js", "TypeScript", "MongoDB", "AWS", "Docker", "Kubernetes", "GraphQL", "PostgreSQL"
-              ].map((tech, idx) => (
-                <div key={idx} className="px-8 py-3.5 rounded-full border border-white/10 bg-white/5 backdrop-blur-md hover:bg-white/10 hover:border-indigo-500/50 transition-all duration-300 cursor-default shadow-[0_0_15px_rgba(255,255,255,0.01)] hover:shadow-[0_0_20px_rgba(99,102,241,0.2)] hover:-translate-y-1">
-                  <span className="text-base font-semibold text-gray-300 tracking-wider">
-                    {tech}
-                  </span>
-                </div>
-              ))}
+              ].map((tech, idx) => {
+                const TechIcon = getTechIcon(tech);
+                return (
+                  <div key={idx} className="flex items-center gap-2.5 px-6 py-3.5 rounded-full border border-white/10 bg-white/5 backdrop-blur-md hover:bg-white/10 hover:border-indigo-500/50 transition-all duration-300 cursor-default shadow-[0_0_15px_rgba(255,255,255,0.01)] hover:shadow-[0_0_20px_rgba(99,102,241,0.2)] hover:-translate-y-1">
+                    <TechIcon className="w-5 h-5 text-indigo-400 shrink-0" />
+                    <span className="text-base font-semibold text-gray-300 tracking-wider">
+                      {tech}
+                    </span>
+                  </div>
+                );
+              })}
             </motion.div>
           </div>
 
@@ -610,13 +618,17 @@ const Home = () => {
               {[
                 "Flutter", "React Native", "Swift", "Kotlin", "Tailwind CSS", "Framer Motion", "Redis", "Firebase", "Stripe", "Vercel",
                 "Flutter", "React Native", "Swift", "Kotlin", "Tailwind CSS", "Framer Motion", "Redis", "Firebase", "Stripe", "Vercel"
-              ].map((tech, idx) => (
-                <div key={idx} className="px-8 py-3.5 rounded-full border border-white/10 bg-white/5 backdrop-blur-md hover:bg-white/10 hover:border-teal-500/50 transition-all duration-300 cursor-default shadow-[0_0_15px_rgba(255,255,255,0.01)] hover:shadow-[0_0_20px_rgba(45,212,191,0.2)] hover:-translate-y-1">
-                  <span className="text-base font-semibold text-gray-300 tracking-wider">
-                    {tech}
-                  </span>
-                </div>
-              ))}
+              ].map((tech, idx) => {
+                const TechIcon = getTechIcon(tech);
+                return (
+                  <div key={idx} className="flex items-center gap-2.5 px-6 py-3.5 rounded-full border border-white/10 bg-white/5 backdrop-blur-md hover:bg-white/10 hover:border-teal-500/50 transition-all duration-300 cursor-default shadow-[0_0_15px_rgba(255,255,255,0.01)] hover:shadow-[0_0_20px_rgba(45,212,191,0.2)] hover:-translate-y-1">
+                    <TechIcon className="w-5 h-5 text-teal-400 shrink-0" />
+                    <span className="text-base font-semibold text-gray-300 tracking-wider">
+                      {tech}
+                    </span>
+                  </div>
+                );
+              })}
             </motion.div>
           </div>
         </div>

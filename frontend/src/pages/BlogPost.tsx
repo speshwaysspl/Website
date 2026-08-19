@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import InternalLinks from "@/components/InternalLinks";
@@ -31,6 +31,7 @@ import Autoplay from "embla-carousel-autoplay";
 
 interface BlogItem {
   _id: string;
+  slug?: string;
   title: string;
   description: string;
   category?: string;
@@ -41,43 +42,9 @@ interface BlogItem {
   additionalImages?: { url: string; publicId: string }[];
 }
 
-const fallbackGalleryItems: BlogItem[] = [
-  {
-    _id: 'fallback-1',
-    title: 'The Future of AI in Software Development',
-    description: 'Explore how artificial intelligence is revolutionizing the software development lifecycle, from automated coding to intelligent testing. Artificial intelligence is no longer just a futuristic concept; it is an active force redesigning every tier of technology. In software engineering, code generation utilities, neural debuggers, and machine learning test runners are enabling developer squads to build products twice as fast. As large language models grow more advanced, we will transition from assistants that autocomplete syntax to full-scale agents capable of managing complete application layers.',
-    category: 'Technology',
-    date: '2023-10-26T10:00:00Z',
-    image: { url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&q=80&w=1200' },
-  },
-  {
-    _id: 'fallback-2',
-    title: 'Mastering Mobile App UI/UX Design',
-    description: 'A deep dive into the principles and best practices for creating intuitive and engaging user interfaces for mobile applications. Mobile design requires intense attention to ergonomics, thumb-reach zones, layout hierarchies, and smooth micro-interactions. High-fidelity layouts need to feel alive; they need dynamic tactile vibrations, quick spring animations, glassmorphism layers, and responsive adaptation parameters that make navigating digital environments second nature.',
-    category: 'Design',
-    date: '2023-09-15T10:00:00Z',
-    image: { url: 'https://images.unsplash.com/photo-1555774698-0b77e0d5fac6?auto=format&fit=crop&q=80&w=1200' },
-  },
-  {
-    _id: 'fallback-3',
-    title: 'Cloud Computing Trends for 2024',
-    description: 'An overview of the most significant trends shaping the cloud computing landscape, including serverless, edge computing, and hybrid clouds. The expansion of edge networks is moving computational tasks closer to the user, drastically shrinking latencies and opening up doors for instantaneous machine learning inferences at the edge. Additionally, cloud optimization parameters and green computing frameworks are helping enterprises scale their cloud infrastructure sustainably.',
-    category: 'Cloud',
-    date: '2023-11-01T10:00:00Z',
-    image: { url: 'https://images.unsplash.com/photo-1618401471353-b98aedd07871?auto=format&fit=crop&q=80&w=1200' },
-  },
-  {
-    _id: 'fallback-4',
-    title: 'Digital Transformation Strategies for Enterprises',
-    description: 'Key strategies and insights for large organizations looking to successfully navigate their digital transformation journey. Standard legacy applications must yield to fast microservices, event-driven web environments, and cloud architecture clusters. Speshway has been at the forefront of driving these digital transformations, partnering with enterprises to seamlessly upgrade operational layers and deliver maximum user value.',
-    category: 'Business',
-    date: '2023-08-20T10:00:00Z',
-    image: { url: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=1200' },
-  },
-];
-
 const BlogPost = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [item, setItem] = useState<BlogItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -103,14 +70,14 @@ const BlogPost = () => {
           throw new Error('Empty payload returned');
         }
       } catch (e: any) {
-        console.warn('API error fetching blog details, searching local fallback...', e);
-        // Resilient fallback lookup
-        const local = fallbackGalleryItems.find(f => f._id === id);
-        if (local) {
-          setItem(local);
-        } else {
-          setError(e.message || 'Error loading blog post');
-        }
+        // Deliberately no fallback-content lookup here: this used to match
+        // unknown ids against fallbackGalleryItems (placeholder/demo posts)
+        // and render them as if real, which meant fabricated content was
+        // publicly reachable and indexable at URLs like /blog/fallback-2
+        // (confirmed appearing in Search Console). A genuinely unknown id
+        // should show a real error/noindex state instead.
+        console.warn('API error fetching blog details:', e);
+        setError(e.message || 'Error loading blog post');
       } finally {
         setLoading(false);
       }
@@ -118,7 +85,16 @@ const BlogPost = () => {
     if (id) fetchItem();
   }, [id]);
 
-  const canonical = `https://speshway.com/blog/${id}`;
+  // If reached via a legacy /blog/<id> link but the post now has a
+  // canonical slug, swap the URL without a full reload (the server also
+  // 301s direct hits on the old URL — see backend/index.js).
+  useEffect(() => {
+    if (item?.slug && id && item.slug !== id) {
+      navigate(`/blog/${item.slug}`, { replace: true });
+    }
+  }, [item?.slug, id, navigate]);
+
+  const canonical = `https://speshway.com/blog/${item?.slug || id}`;
   const displayDate = item?.date 
     ? new Date(item.date).toLocaleDateString('en-US', {
         year: 'numeric',
@@ -148,6 +124,7 @@ const BlogPost = () => {
         <meta name="description" content={item?.description ? item.description.substring(0, 160) : 'Read the latest update from Speshway Solutions.'} />
         <meta name="keywords" content="Speshway blog, company news, technology, events, awards" />
         <link rel="canonical" href={canonical} />
+        {error && !loading && !item && <meta name="robots" content="noindex, nofollow" />}
         <meta property="og:title" content={item ? `${item.title} | Speshway Blog` : 'Speshway Blog Post'} />
         <meta property="og:description" content={item?.description || 'Latest update from Speshway Solutions.'} />
         <meta property="og:type" content="article" />

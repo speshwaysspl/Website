@@ -42,12 +42,12 @@ const Footer = () => {
   ];
 
   const services = [
-    { label: "Web Development", icon: Code },
-    { label: "Mobile Apps", icon: Smartphone },
-    { label: "Cloud Solutions", icon: Cloud },
-    { label: "Digital Marketing", },
-    { label: "Cybersecurity" },
-    { label: "PowerBi" },
+    { label: "Web Development", icon: Code, path: "/services/web-development" },
+    { label: "Mobile Apps", icon: Smartphone, path: "/services/mobile-app-development" },
+    { label: "Software Development", path: "/services/software-development" },
+    { label: "Cloud Solutions", icon: Cloud, path: "/services/cloud-services" },
+    { label: "Cybersecurity", path: "/services/cyber-security" },
+    { label: "PowerBi & Analytics", path: "/services/data-analytics-bi" },
     // { label: "AI & ML", icon: Brain },
   ];
 
@@ -149,7 +149,7 @@ const Footer = () => {
                 {services.map((service) => (
                   <li key={service.label}>
                     <Link
-                      to="/services"
+                      to={service.path}
                       className="text-xs sm:text-sm text-muted-foreground hover:text-primary transition-all duration-300 flex items-center gap-2 group hover:translate-x-1"
                     >
                       {/* <service.icon size={16} className="text-primary/70 group-hover:text-primary transition-colors" /> */}

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import AdminLayout from '@/components/admin/AdminLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,13 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollReveal } from '@/components/animations';
-import { ArrowLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 
 const SettingsPage = () => {
   const { toast } = useToast();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: settings, refetch } = useQuery({
     queryKey: ['settings'],
@@ -130,21 +126,13 @@ const SettingsPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <Helmet>
         <title>Admin – Settings | Speshway Solutions</title>
         <meta name="robots" content="noindex,nofollow" />
         <link rel="canonical" href="https://www.speshway.com/admin/settings" />
       </Helmet>
-      <Navbar />
-      <section className="pt-24 pb-20">
-        <div className="container mx-auto px-4">
-          <div className="max-w-6xl mx-auto mb-6">
-            <Button variant="ghost" onClick={() => navigate('/admin/dashboard')}>
-              <ArrowLeft size={16} className="mr-2" />
-              Back to Dashboard
-            </Button>
-          </div>
+      <AdminLayout title="Settings" description="Configure site appearance">
           <ScrollReveal>
             <Card className="max-w-2xl mx-auto bg-card/50 backdrop-blur-sm border-border">
               <CardHeader>
@@ -236,10 +224,8 @@ const SettingsPage = () => {
               </CardContent>
             </Card>
           </ScrollReveal>
-        </div>
-      </section>
-      <Footer />
-    </div>
+      </AdminLayout>
+    </>
   );
 };
 

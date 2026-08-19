@@ -7,6 +7,12 @@ const gallerySchema = new mongoose.Schema({
     trim: true,
     maxlength: 100
   },
+  slug: {
+    type: String,
+    unique: true,
+    sparse: true,
+    index: true
+  },
   description: {
     type: String,
     required: true,

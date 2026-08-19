@@ -1,6 +1,5 @@
-import { ExternalLink, X, Compass, Sparkles, Target } from "lucide-react";
+import { ExternalLink, X, Compass, Target } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import InternalLinks from "@/components/InternalLinks";
@@ -84,7 +83,7 @@ const Portfolio = () => {
   const projects = projectsData && projectsData.length > 0 ? projectsData : fallbackProjects;
 
   const openProjectDetails = (project: any) => {
-    navigate(`/projects/${project._id}`);
+    navigate(`/projects/${project.slug || project._id}`);
   };
 
   // Parallax Hero Scroll Setup
@@ -111,20 +110,11 @@ const Portfolio = () => {
     );
   }
 
-  if (error) {
-    return (
-      <div className="min-h-screen bg-[#030712] flex flex-col justify-between">
-        <Navbar />
-        <section className="flex-grow flex items-center justify-center py-32">
-          <div className="text-center max-w-md p-8 rounded-3xl border border-red-500/20 bg-red-500/5 backdrop-blur-md">
-            <p className="text-red-400 font-bold mb-4">Error loading portfolio. Please try again later.</p>
-            <Button onClick={() => window.location.reload()} className="bg-red-500 hover:bg-red-600 text-white">Retry Connection</Button>
-          </div>
-        </section>
-        <Footer />
-      </div>
-    );
-  }
+  // Deliberately no early-return "error" screen here: `projects` above
+  // already falls back to fallbackProjects when the API call fails, so the
+  // page below always renders full content (title, meta, real text) instead
+  // of a near-empty error card. A near-empty page on a real API hiccup is
+  // exactly what got /projects flagged as a Soft 404 in Search Console.
 
   return (
     <div className="min-h-screen bg-[#030712] text-foreground selection:bg-primary/30 relative overflow-hidden" ref={containerRef}>
@@ -175,10 +165,6 @@ const Portfolio = () => {
             style={{ y: heroY, opacity: heroOpacity, scale: heroScale }}
             className="max-w-4xl mx-auto text-center"
           >
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 font-extrabold text-xs uppercase tracking-widest mb-6">
-              <Sparkles className="w-3.5 h-3.5" />
-              Proven Global Deliverables
-            </div>
             <h1 className="text-3xl sm:text-5xl md:text-7xl font-extrabold tracking-tighter text-white mb-8 leading-[1.1] text-center flex flex-col items-center">
               <span className="block mb-2 md:mb-3">Our Featured</span>
               <span className="block text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-teal-400 to-indigo-400">
@@ -213,6 +199,7 @@ const Portfolio = () => {
                       <img
                         src={getOptimizedImageUrl(project.image.url)}
                         alt={project.title}
+                        loading="lazy"
                         className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100"
                       />
                     ) : (

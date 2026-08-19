@@ -1,6 +1,7 @@
 const Gallery = require('../models/Gallery');
 const { cloudinary } = require('../config/cloudinary');
 const mongoose = require('mongoose');
+const { generateUniqueSlug } = require('../utils/slugify');
 
 // @desc    Get all gallery items with filtering
 // @route   GET /api/gallery
@@ -59,8 +60,11 @@ const getGalleryItems = async (req, res) => {
 // @access  Public
 const getGalleryItem = async (req, res) => {
   try {
-    const galleryItem = await Gallery.findById(req.params.id)
-      .populate('createdBy', 'name email');
+    const param = req.params.id;
+    let galleryItem = await Gallery.findOne({ slug: param }).populate('createdBy', 'name email');
+    if (!galleryItem && mongoose.isValidObjectId(param)) {
+      galleryItem = await Gallery.findById(param).populate('createdBy', 'name email');
+    }
 
     if (!galleryItem) {
       return res.status(404).json({
@@ -128,6 +132,7 @@ const createGalleryItem = async (req, res) => {
     // Create gallery item
     const galleryItem = await Gallery.create({
       title,
+      slug: await generateUniqueSlug(Gallery, title),
       description,
       category,
       date: galleryDate,
@@ -218,6 +223,13 @@ const updateGalleryItem = async (req, res) => {
     if (location !== undefined) galleryItem.location = location;
     if (readMoreLink !== undefined) galleryItem.readMoreLink = readMoreLink;
     if (isActive !== undefined) galleryItem.isActive = isActive;
+
+    // Backfill a slug for older records that predate the slug field.
+    // Not regenerated when the title changes, so existing indexed
+    // /blog/:slug URLs never break.
+    if (!galleryItem.slug) {
+      galleryItem.slug = await generateUniqueSlug(Gallery, galleryItem.title, galleryItem._id);
+    }
 
     // Handle new image upload
     if (req.files && req.files['image']) {

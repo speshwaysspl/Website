@@ -8,6 +8,10 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const mongoose = require('mongoose');
 const connectDB = require('./config/db');
+const { isKnownRoute } = require('./lib/knownRoutes');
+const Portfolio = require('./models/Portfolio');
+const Gallery = require('./models/Gallery');
+const Job = require('./models/Job');
 
 // Load env vars
 dotenv.config();
@@ -184,6 +188,28 @@ app.use((req, res, next) => {
 // Routes - Place dynamic routes before static files if they should take precedence
 app.use('/', require('./routes/sitemap'));
 
+// Canonicalize legacy /<section>/<mongoId> links (portfolios, gallery/blog
+// posts, jobs) to the SEO-friendly /<section>/<slug> URL once a slug exists,
+// so old shared/indexed links still resolve but consolidate onto one
+// canonical URL.
+function redirectLegacyIdToSlug(basePath, Model) {
+  return async (req, res, next) => {
+    try {
+      const doc = await Model.findById(req.params[0]).select('slug').lean();
+      if (doc && doc.slug) {
+        return res.redirect(301, `${basePath}/${doc.slug}`);
+      }
+    } catch (err) {
+      console.error(`Error resolving legacy ${basePath} id redirect:`, err);
+    }
+    next();
+  };
+}
+
+app.get(/^\/projects\/([0-9a-fA-F]{24})$/, redirectLegacyIdToSlug('/projects', Portfolio));
+app.get(/^\/blog\/([0-9a-fA-F]{24})$/, redirectLegacyIdToSlug('/blog', Gallery));
+app.get(/^\/career\/([0-9a-fA-F]{24})$/, redirectLegacyIdToSlug('/career', Job));
+
 // Serve static files from uploads directory with caching
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
   maxAge: '1y',
@@ -251,14 +277,23 @@ app.get(/(.*)/, (req, res) => {
       message: 'API route not found'
     });
   }
-  
+
   const indexFile = path.join(__dirname, '../frontend/dist/index.html');
-  
+
   // Set headers for SPA fallback too
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
-  
+
+  // Admin routes are real client-side pages but not part of the public
+  // route list (and are already blocked via robots.txt), so treat them
+  // as known here too.
+  const isAdminRoute = req.path === '/admin' || req.path.startsWith('/admin/');
+
+  if (!isAdminRoute && !isKnownRoute(req.path)) {
+    return res.status(404).sendFile(indexFile);
+  }
+
   res.sendFile(indexFile);
 });
 

@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-import { Card } from '@/components/ui/card';
+import AdminLayout from '@/components/admin/AdminLayout';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollReveal } from '@/components/animations';
 import { useNavigate } from 'react-router-dom';
@@ -103,26 +102,89 @@ const ManageJobs = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <Helmet>
         <title>Admin – Manage Jobs | Speshway Solutions</title>
         <meta name="robots" content="noindex,nofollow" />
         <link rel="canonical" href="https://www.speshway.com/admin/jobs" />
       </Helmet>
-      <Navbar />
-
-      <section className="pt-36 sm:pt-40 pb-12 sm:pb-16">
-        <div className="container mx-auto px-4">
-          <div className="mb-6">
-            <h1 className="text-3xl font-bold text-foreground">Manage Jobs</h1>
-            <p className="text-muted-foreground">Create and update job postings</p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Button variant="ghost" onClick={() => navigate('/admin/dashboard')}>
-                Back to Dashboard
-              </Button>
+      <AdminLayout title="Jobs" description="Create and update job postings">
+          <div className="mb-6 space-y-6">
+            <div className="flex flex-wrap gap-3">
               <Button variant="outline" onClick={() => navigate('/career')}>View Career Page</Button>
-              <Button onClick={() => { resetForm(); setIsDialogOpen(true); }}>Add Job</Button>
+              {!isDialogOpen && (
+                <Button onClick={() => { resetForm(); setIsDialogOpen(true); }}>Add Job</Button>
+              )}
             </div>
+
+            {isDialogOpen && (
+              <Card className="bg-card/50 backdrop-blur-sm border-border">
+                <CardHeader className="flex flex-row items-start justify-between space-y-0">
+                  <CardTitle>{editingJob ? 'Edit Job' : 'Add New Job'}</CardTitle>
+                  <Button type="button" variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)} aria-label="Close form">
+                    <X size={18} />
+                  </Button>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={handleSubmit} className="space-y-4">
+                    <div>
+                      <Label htmlFor="title">Job Title *</Label>
+                      <Input id="title" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} required />
+                    </div>
+                    <div>
+                      <Label htmlFor="description">Job Description *</Label>
+                      <Textarea id="description" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={6} required />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="location">Location</Label>
+                        <Input id="location" value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} />
+                      </div>
+                      <div>
+                        <Label htmlFor="type">Type</Label>
+                        <select
+                          id="type"
+                          value={formData.type}
+                          onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                          className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        >
+                          <option value="full_time">Full-time</option>
+                          <option value="part_time">Part-time</option>
+                          <option value="contract">Contract</option>
+                          <option value="internship">Internship</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="experience">Experience</Label>
+                        <Input id="experience" value={formData.experience} onChange={(e) => setFormData({ ...formData, experience: e.target.value })} />
+                      </div>
+                      <div>
+                        <Label htmlFor="department">Department</Label>
+                        <Input id="department" value={formData.department} onChange={(e) => setFormData({ ...formData, department: e.target.value })} />
+                      </div>
+                    </div>
+                    <div>
+                      <Label htmlFor="status">Status</Label>
+                      <select
+                        id="status"
+                        value={formData.status}
+                        onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                        className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      >
+                        <option value="open">Open</option>
+                        <option value="closed">Closed</option>
+                      </select>
+                    </div>
+                    <div className="flex justify-end gap-3">
+                      <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
+                      <Button type="submit">{editingJob ? 'Update Job' : 'Create Job'}</Button>
+                    </div>
+                  </form>
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           <ScrollReveal>
@@ -150,75 +212,8 @@ const ManageJobs = () => {
             )}
           </div>
           </ScrollReveal>
-        </div>
-      </section>
-
-      <Footer />
-
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editingJob ? 'Edit Job' : 'Add New Job'}</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <Label htmlFor="title">Job Title *</Label>
-              <Input id="title" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} required />
-            </div>
-            <div>
-              <Label htmlFor="description">Job Description *</Label>
-              <Textarea id="description" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={6} required />
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="location">Location</Label>
-                <Input id="location" value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} />
-              </div>
-              <div>
-                <Label htmlFor="type">Type</Label>
-                <select
-                  id="type"
-                  value={formData.type}
-                  onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                  className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                >
-                  <option value="full_time">Full-time</option>
-                  <option value="part_time">Part-time</option>
-                  <option value="contract">Contract</option>
-                  <option value="internship">Internship</option>
-                </select>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="experience">Experience</Label>
-                <Input id="experience" value={formData.experience} onChange={(e) => setFormData({ ...formData, experience: e.target.value })} />
-              </div>
-              <div>
-                <Label htmlFor="department">Department</Label>
-                <Input id="department" value={formData.department} onChange={(e) => setFormData({ ...formData, department: e.target.value })} />
-              </div>
-            </div>
-            <div>
-              <Label htmlFor="status">Status</Label>
-              <select
-                id="status"
-                value={formData.status}
-                onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
-              >
-                <option value="open">Open</option>
-                <option value="closed">Closed</option>
-              </select>
-            </div>
-            <div className="flex justify-end gap-3">
-              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
-              <Button type="submit">{editingJob ? 'Update Job' : 'Create Job'}</Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </div>
+      </AdminLayout>
+    </>
   );
 };
 

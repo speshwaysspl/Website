@@ -55,8 +55,12 @@ const KeywordLandingPage = () => {
 
   return (
     <SEOLayout
-      title={`${keyword} | Speshway Solutions Hyderabad`}
-      description={`Expert ${keyword} by Speshway Solutions. We provide high-quality, scalable, and secure IT solutions at T-Hub Hyderabad. Get a free consultation today.`}
+      title={
+        keyword.toLowerCase().includes("hyderabad")
+          ? `${keyword} | Speshway Solutions`
+          : `${keyword} | Speshway Solutions Hyderabad`
+      }
+      description={`${keyword} from Speshway Solutions — a registered IT company based at T-Hub, Hyderabad. Real project experience, transparent process, free consultation.`}
       keywords={`${keyword}, speshway solutions, it services hyderabad, software development, ${slug.replace(/-/g, " ")}`}
       canonical={`/${slug}`}
       h1={keyword}

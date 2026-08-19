@@ -43,6 +43,7 @@ import { m, AnimatePresence } from "framer-motion";
 
 interface GalleryItem {
   _id: string;
+  slug?: string;
   title: string;
   description: string;
   category: string;
@@ -234,7 +235,7 @@ const Gallery = () => {
     const CategoryIcon = getCategoryIcon(item.category);
     return (
       <Link 
-        to={`/blog/${item._id}`} 
+        to={`/blog/${item.slug || item._id}`}
         className="group relative flex flex-col h-full rounded-3xl overflow-hidden border border-white/5 bg-white/[0.01] backdrop-blur-xl transition-all duration-500 hover:border-indigo-500/30 hover:bg-indigo-500/[0.02] hover:-translate-y-2 shadow-2xl"
         onClick={() => {
           // Add to read IDs
@@ -360,10 +361,6 @@ const Gallery = () => {
         <div className="container mx-auto px-4 sm:px-8 max-w-6xl">
           <ScrollReveal>
             <div className="text-center max-w-3xl mx-auto space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-[0.2em] bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 backdrop-blur-md">
-                <Sparkles className="w-3.5 h-3.5" />
-                Speshway Insights
-              </div>
               <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-white leading-tight">
                 Stories, News &<br />
                 <span className="bg-gradient-to-r from-indigo-400 via-purple-300 to-indigo-300 bg-clip-text text-transparent">Tech Innovations</span>
@@ -454,7 +451,7 @@ const Gallery = () => {
               {showSpotlight && spotlightItem && (
                 <ScrollReveal>
                   <Link 
-                    to={`/blog/${spotlightItem._id}`}
+                    to={`/blog/${spotlightItem.slug || spotlightItem._id}`}
                     onClick={() => {
                       const updated = new Set(readIds).add(spotlightItem._id);
                       setReadIds(updated);

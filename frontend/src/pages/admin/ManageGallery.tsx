@@ -5,29 +5,19 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { 
-  Settings, 
-  Briefcase, 
-  Users, 
-  LogOut, 
-  FileText,
+import {
+  Settings,
   Image,
   Plus,
   Edit,
   Trash2,
-  Eye,
   Calendar,
   MapPin,
-  ExternalLink,
-  Sparkles,
-  Award,
-  PartyPopper,
-  ArrowLeft
+  X
 } from 'lucide-react';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import AdminLayout from '@/components/admin/AdminLayout';
 import { useToast } from '@/hooks/use-toast';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -315,31 +305,147 @@ const ManageGallery = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <Helmet>
         <title>Admin – Manage Gallery | Speshway Solutions</title>
         <meta name="robots" content="noindex,nofollow" />
         <link rel="canonical" href="https://www.speshway.com/admin/gallery" />
       </Helmet>
-      <Navbar />
-
-      <section className="pt-28 sm:pt-32 pb-12 sm:pb-16">
-        <div className="container mx-auto px-4">
-          <div className="max-w-7xl mx-auto">
+      <AdminLayout title="Gallery" description="Upload and manage gallery images">
             <div className="mb-8">
-              <h1 className="text-3xl font-bold text-foreground mb-2">Manage Gallery</h1>
-              <p className="text-muted-foreground">Upload and manage gallery images</p>
-              <div className="mt-4 flex flex-wrap gap-3 sm:gap-4">
-                <Button variant="ghost" onClick={() => navigate('/admin/dashboard')}>
-                  <ArrowLeft size={16} className="mr-2" />
-                  Back to Dashboard
-                </Button>
+              {!isDialogOpen && (
                 <Button onClick={() => setIsDialogOpen(true)} className="flex items-center gap-2">
                   <Plus size={16} />
                   Add New Image
                 </Button>
-              </div>
+              )}
             </div>
+
+            {isDialogOpen && (
+              <Card className="bg-card/50 backdrop-blur-sm border-border mb-8">
+                <CardHeader className="flex flex-row items-start justify-between space-y-0">
+                  <CardTitle>{editingItem ? 'Edit Gallery Item' : 'Add New Gallery Item'}</CardTitle>
+                  <Button type="button" variant="ghost" size="icon" onClick={resetForm} aria-label="Close form">
+                    <X size={18} />
+                  </Button>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={handleSubmit} className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="title">Title *</Label>
+                        <Input
+                          id="title"
+                          value={formData.title}
+                          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                          required
+                          placeholder="Enter image title"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="category">Category *</Label>
+                        <Select
+                          value={formData.category}
+                          onValueChange={(value) => setFormData({ ...formData, category: value })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select category" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {categories.map(category => (
+                              <SelectItem key={category} value={category}>{category}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="description">Description *</Label>
+                      <Textarea
+                        id="description"
+                        value={formData.description}
+                        onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                        required
+                        placeholder="Enter image description"
+                        rows={3}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="date">Date *</Label>
+                        <Input
+                          id="date"
+                          type="date"
+                          value={formData.date}
+                          onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                          required
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="location">Location</Label>
+                        <Input
+                          id="location"
+                          value={formData.location}
+                          onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                          placeholder="Enter location"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="readMoreLink">Read More Link</Label>
+                      <Input
+                        id="readMoreLink"
+                        type="url"
+                        value={formData.readMoreLink}
+                        onChange={(e) => setFormData({ ...formData, readMoreLink: e.target.value })}
+                        placeholder="https://example.com"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="image">Image {editingItem ? '(optional - leave empty to keep current)' : '*'}</Label>
+                      <Input
+                        id="image"
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setFormData({ ...formData, image: e.target.files?.[0] || null })}
+                        {...(!editingItem && { required: true })}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="additionalImages">Additional Images (Optional)</Label>
+                      <Input
+                        id="additionalImages"
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={(e) => {
+                          if (e.target.files) {
+                            setFormData({ ...formData, additionalImages: Array.from(e.target.files) })
+                          }
+                        }}
+                      />
+                      <p className="text-sm text-muted-foreground">Select multiple images to create a carousel</p>
+                    </div>
+
+                    <div className="flex gap-4">
+                      <Button type="submit" className="flex-1">
+                        {editingItem ? 'Update' : 'Create'}
+                      </Button>
+                      <Button type="button" variant="outline" onClick={resetForm}>
+                        Cancel
+                      </Button>
+                    </div>
+                  </form>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Category Filter */}
             <div className="mb-6 flex items-center gap-4">
@@ -449,136 +555,6 @@ const ManageGallery = () => {
                 </Button>
               </div>
             )}
-          </div>
-        </div>
-      </section>
-
-      <Footer />
-
-      {/* Add/Edit Dialog */}
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="w-[95vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {editingItem ? 'Edit Gallery Item' : 'Add New Gallery Item'}
-            </DialogTitle>
-          </DialogHeader>
-          
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="title">Title *</Label>
-                <Input
-                  id="title"
-                  value={formData.title}
-                  onChange={(e) => setFormData({...formData, title: e.target.value})}
-                  required
-                  placeholder="Enter image title"
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="category">Category *</Label>
-                <Select 
-                  value={formData.category} 
-                  onValueChange={(value) => setFormData({...formData, category: value})}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map(category => (
-                      <SelectItem key={category} value={category}>{category}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="description">Description *</Label>
-              <Textarea
-                id="description"
-                value={formData.description}
-                onChange={(e) => setFormData({...formData, description: e.target.value})}
-                required
-                placeholder="Enter image description"
-                rows={3}
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="date">Date *</Label>
-                <Input
-                  id="date"
-                  type="date"
-                  value={formData.date}
-                  onChange={(e) => setFormData({...formData, date: e.target.value})}
-                  required
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="location">Location</Label>
-                <Input
-                  id="location"
-                  value={formData.location}
-                  onChange={(e) => setFormData({...formData, location: e.target.value})}
-                  placeholder="Enter location"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="readMoreLink">Read More Link</Label>
-              <Input
-                id="readMoreLink"
-                type="url"
-                value={formData.readMoreLink}
-                onChange={(e) => setFormData({...formData, readMoreLink: e.target.value})}
-                placeholder="https://example.com"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="image">Image {editingItem ? '(optional - leave empty to keep current)' : '*'}</Label>
-              <Input
-                id="image"
-                type="file"
-                accept="image/*"
-                onChange={(e) => setFormData({...formData, image: e.target.files?.[0] || null})}
-                {...(!editingItem && { required: true })}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="additionalImages">Additional Images (Optional)</Label>
-              <Input
-                id="additionalImages"
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={(e) => {
-                  if (e.target.files) {
-                    setFormData({...formData, additionalImages: Array.from(e.target.files)})
-                  }
-                }}
-              />
-              <p className="text-sm text-muted-foreground">Select multiple images to create a carousel</p>
-            </div>
-
-            <div className="flex gap-4">
-              <Button type="submit" className="flex-1">
-                {editingItem ? 'Update' : 'Create'}
-              </Button>
-              <Button type="button" variant="outline" onClick={resetForm}>
-                Cancel
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
 
       {/* Manage Categories Dialog */}
       <Dialog open={isManageCategoriesOpen} onOpenChange={setIsManageCategoriesOpen}>
@@ -655,7 +631,8 @@ const ManageGallery = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+      </AdminLayout>
+    </>
   );
 };
 

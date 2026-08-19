@@ -158,10 +158,6 @@ const Career = () => {
         <div className="container mx-auto px-4 sm:px-8 max-w-6xl">
           <ScrollReveal>
             <div className="text-center max-w-3xl mx-auto space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-[0.2em] bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 backdrop-blur-md">
-                <Sparkles className="w-3 h-3.5" />
-                Build the Future of Tech
-              </div>
               <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-white leading-none">
                 Shape the Next Gen<br />
                 <span className="bg-gradient-to-r from-indigo-400 via-purple-300 to-indigo-300 bg-clip-text text-transparent">Digital Landscape</span>
@@ -241,7 +237,7 @@ const Career = () => {
               <StaggerContainer staggerDelay={0.08}>
                 {jobs.map((job: any) => (
                   <StaggerItem key={job._id}>
-                    <Link to={`/career/${job._id}`} className="group block">
+                    <Link to={`/career/${job.slug || job._id}`} className="group block">
                       <Card className="p-8 bg-white/[0.01] border border-white/5 hover:border-indigo-500/30 hover:bg-indigo-500/[0.02] backdrop-blur-xl transition-all duration-500 hover:-translate-y-1.5 shadow-2xl relative rounded-3xl overflow-hidden flex flex-col sm:flex-row gap-6 justify-between items-start sm:items-center">
                         <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
                         

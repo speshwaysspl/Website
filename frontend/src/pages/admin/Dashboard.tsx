@@ -1,16 +1,15 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Settings, Briefcase, Users, LogOut, FileText, Image, Building2, Palette, ClipboardList } from 'lucide-react';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-import { useToast } from '@/hooks/use-toast';
+import { useQuery } from '@tanstack/react-query';
+import api from '@/lib/api';
+import { Settings, Briefcase, Users, Image, Building2, ClipboardList, Mail, TrendingUp } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
+import AdminLayout from '@/components/admin/AdminLayout';
+
+const asArray = (data: any) => (Array.isArray(data) ? data : data?.data || []);
 
 const Dashboard = () => {
   const navigate = useNavigate();
-  const { toast } = useToast();
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -21,145 +20,66 @@ const Dashboard = () => {
     }
   }, [navigate]);
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    navigate('/admin/login');
-    toast({
-      title: "Logged out successfully",
-      description: "You have been logged out.",
-    });
-  };
+  const { data: portfolios } = useQuery({ queryKey: ['stats', 'portfolios'], queryFn: () => api.get('/portfolios').then(r => asArray(r.data)) });
+  const { data: services } = useQuery({ queryKey: ['stats', 'services'], queryFn: () => api.get('/services').then(r => asArray(r.data)) });
+  const { data: team } = useQuery({ queryKey: ['stats', 'team'], queryFn: () => api.get('/team').then(r => asArray(r.data)) });
+  const { data: clients } = useQuery({ queryKey: ['stats', 'clients'], queryFn: () => api.get('/clients?all=true').then(r => asArray(r.data)) });
+  const { data: gallery } = useQuery({ queryKey: ['stats', 'gallery'], queryFn: () => api.get('/gallery').then(r => asArray(r.data)) });
+  const { data: jobs } = useQuery({ queryKey: ['stats', 'jobs'], queryFn: () => api.get('/jobs').then(r => asArray(r.data)) });
+  const { data: submissions } = useQuery({ queryKey: ['stats', 'submissions'], queryFn: () => api.get('/contact/submissions').then(r => asArray(r.data)) });
 
-  const menuItems = [
-    {
-      title: 'Clients',
-      description: 'Manage client testimonials',
-      icon: Building2,
-      path: '/admin/clients',
-      color: 'from-indigo-500/20 to-purple-500/20'
-    },
-    {
-      title: 'Projects',
-      description: 'Manage projects',
-      icon: Briefcase,
-      path: '/admin/projects',
-      color: 'from-purple-500/20 to-pink-500/20'
-    },
-   
-    {
-      title: 'Services',
-      description: 'Manage your services',
-      icon: Settings,
-      path: '/admin/services',
-      color: 'from-blue-500/20 to-cyan-500/20'
-    },
-   
-    {
-      title: 'Team',
-      description: 'Manage team members',
-      icon: Users,
-      path: '/admin/team',
-      color: 'from-green-500/20 to-teal-500/20'
-    },
-    {
-      title: 'Gallery',
-      description: 'Manage gallery images',
-      icon: Image,
-      path: '/admin/gallery',
-      color: 'from-pink-500/20 to-rose-500/20'
-    },
-    {
-      title: 'Submissions',
-      description: 'View contact submissions',
-      icon: FileText,
-      path: '/admin/submissions',
-      color: 'from-orange-500/20 to-red-500/20'
-    },
-    {
-      title: 'Home Images',
-      description: 'Manage homepage banners',
-      icon: Image,
-      path: '/admin/home-banners',
-      color: 'from-cyan-500/20 to-teal-500/20'
-    },
-    
-    {
-      title: 'Settings',
-      description: 'Configure site appearance',
-      icon: Palette,
-      path: '/admin/settings',
-      color: 'from-yellow-500/20 to-amber-500/20'
-    },
-    {
-      title: 'Jobs',
-      description: 'Manage job postings',
-      icon: ClipboardList,
-      path: '/admin/jobs',
-      color: 'from-teal-500/20 to-emerald-500/20'
-    }
+  const newSubmissions = (submissions || []).filter((s: any) => (s.status || 'new') === 'new').length;
+  const openJobs = (jobs || []).filter((j: any) => (j.status || 'open') === 'open').length;
+
+  const statCards = [
+    { label: 'Projects', value: portfolios?.length, icon: Briefcase, path: '/admin/projects', accent: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20' },
+    { label: 'Services', value: services?.length, icon: Settings, path: '/admin/services', accent: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
+    { label: 'Team Members', value: team?.length, icon: Users, path: '/admin/team', accent: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
+    { label: 'Clients', value: clients?.length, icon: Building2, path: '/admin/clients', accent: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
+    { label: 'Gallery Items', value: gallery?.length, icon: Image, path: '/admin/gallery', accent: 'text-pink-400 bg-pink-500/10 border-pink-500/20' },
+    { label: 'Open Jobs', value: openJobs, sub: jobs ? `${jobs.length} total` : undefined, icon: ClipboardList, path: '/admin/jobs', accent: 'text-teal-400 bg-teal-500/10 border-teal-500/20' },
+    { label: 'New Submissions', value: newSubmissions, sub: submissions ? `${submissions.length} total` : undefined, icon: Mail, path: '/admin/submissions', accent: 'text-orange-400 bg-orange-500/10 border-orange-500/20' },
   ];
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <Helmet>
         <title>Admin Dashboard | Speshway Solutions</title>
         <meta name="robots" content="noindex,nofollow" />
         <link rel="canonical" href="https://www.speshway.com/admin/dashboard" />
       </Helmet>
-      <Navbar />
-      
-      <section className="pt-32 pb-16">
-        <div className="container mx-auto px-4">
-          <div className="max-w-6xl mx-auto">
-            <div className="flex justify-between items-center mb-8">
-              <div>
-                <h1 className="text-3xl font-bold text-foreground mb-2">Admin Dashboard</h1>
-                <p className="text-muted-foreground">Manage your website content</p>
-              </div>
-              <Button
-                onClick={handleLogout}
-                variant="outline"
-                className="flex items-center gap-2"
+      <AdminLayout title="Overview" description="Manage your website content from one place">
+        {/* Live stats */}
+        <h2 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground mb-4">
+          <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+          At a glance
+        </h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-7 gap-4">
+          {statCards.map((stat) => {
+            const Icon = stat.icon;
+            const isLoaded = typeof stat.value === 'number';
+            return (
+              <button
+                key={stat.label}
+                type="button"
+                onClick={() => navigate(stat.path)}
+                className="text-left rounded-2xl border border-border bg-card/50 backdrop-blur-sm p-4 hover:border-primary/50 hover:shadow-lg hover:shadow-primary/10 transition-all min-h-[44px]"
               >
-                <LogOut size={16} />
-                Logout
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
-              {menuItems.map((item, index) => {
-                const Icon = item.icon;
-                return (
-                  <Card
-                    key={index}
-                    className="bg-card/50 backdrop-blur-sm border-border hover:border-primary/50 transition-all cursor-pointer hover:shadow-lg hover:shadow-primary/10"
-                    onClick={() => navigate(item.path)}
-                  >
-                    <CardHeader>
-                      <div className={`w-16 h-16 bg-gradient-to-br ${item.color} rounded-lg flex items-center justify-center mb-4`}>
-                        <Icon className="text-primary" size={32} />
-                      </div>
-                      <CardTitle>{item.title}</CardTitle>
-                      <CardDescription>{item.description}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <Button variant="outline" className="w-full">
-                        Manage {item.title}
-                      </Button>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
+                <div className={`w-9 h-9 rounded-lg border flex items-center justify-center mb-3 ${stat.accent}`}>
+                  <Icon className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div className="text-2xl font-black text-foreground tabular-nums">
+                  {isLoaded ? stat.value : <span className="inline-block w-8 h-6 rounded bg-muted animate-pulse align-middle" />}
+                </div>
+                <div className="text-[11px] text-muted-foreground font-semibold uppercase tracking-wide mt-1">{stat.label}</div>
+                {stat.sub && <div className="text-[10px] text-muted-foreground/70 mt-0.5">{stat.sub}</div>}
+              </button>
+            );
+          })}
         </div>
-      </section>
-
-      <Footer />
-    </div>
+      </AdminLayout>
+    </>
   );
 };
 
 export default Dashboard;
-

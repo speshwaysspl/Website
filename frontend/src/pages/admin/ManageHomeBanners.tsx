@@ -1,17 +1,15 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import AdminLayout from '@/components/admin/AdminLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import api from '@/lib/api';
-import { Image, Plus, Edit, Trash2, ArrowLeft, LogOut } from 'lucide-react';
+import { Image, Plus, Edit, Trash2, X } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 
 interface HomeBanner {
@@ -99,36 +97,36 @@ const ManageHomeBanners = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <Helmet>
         <title>Admin – Home Images | Speshway Solutions</title>
         <meta name="robots" content="noindex,nofollow" />
         <link rel="canonical" href="https://www.speshway.com/admin/home-banners" />
       </Helmet>
-      <Navbar />
-
-      <section className="pt-36 sm:pt-40 pb-12 sm:pb-16">
-        <div className="container mx-auto px-4">
-          <div className="max-w-6xl mx-auto">
-            <div className="mb-8">
-              <h1 className="text-3xl font-bold text-foreground mb-2">Home Images</h1>
-              <p className="text-muted-foreground">Manage homepage banner images</p>
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <Button variant="ghost" onClick={() => navigate('/admin/dashboard')}>
-                  <ArrowLeft size={16} className="mr-2" />
-                  Back to Dashboard
+      <AdminLayout title="Home Images" description="Manage homepage banner images">
+            <div className="mb-8 space-y-6">
+              {!isDialogOpen && (
+                <Button className="flex items-center gap-2" onClick={() => setIsDialogOpen(true)}>
+                  <Plus size={16} />
+                  Add Banner
                 </Button>
-                <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button className="flex items-center gap-2">
-                      <Plus size={16} />
-                      Add Banner
+              )}
+
+              {isDialogOpen && (
+                <Card className="bg-card/50 backdrop-blur-sm border-border">
+                  <CardHeader className="flex flex-row items-start justify-between space-y-0">
+                    <CardTitle>{editingBanner ? 'Edit Banner' : 'Add Banner'}</CardTitle>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => { setIsDialogOpen(false); resetForm(); }}
+                      aria-label="Close form"
+                    >
+                      <X size={18} />
                     </Button>
-                  </DialogTrigger>
-                  <DialogContent className="w-[95vw] sm:max-w-2xl">
-                    <DialogHeader>
-                      <DialogTitle>{editingBanner ? 'Edit Banner' : 'Add Banner'}</DialogTitle>
-                    </DialogHeader>
+                  </CardHeader>
+                  <CardContent>
                     <div className="grid grid-cols-1 gap-4">
                       <div>
                         <Label htmlFor="title">Title</Label>
@@ -151,9 +149,9 @@ const ManageHomeBanners = () => {
                         <Button onClick={handleCreateOrUpdate}>{editingBanner ? 'Save Changes' : 'Create'}</Button>
                       </div>
                     </div>
-                  </DialogContent>
-                </Dialog>
-              </div>
+                  </CardContent>
+                </Card>
+              )}
             </div>
 
             {loading ? (
@@ -222,11 +220,6 @@ const ManageHomeBanners = () => {
                 ))}
               </div>
             )}
-          </div>
-        </div>
-      </section>
-
-      <Footer />
 
       <AlertDialog open={!!deleteBanner} onOpenChange={(open) => !open && setDeleteBanner(null)}>
         <AlertDialogContent>
@@ -240,7 +233,8 @@ const ManageHomeBanners = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+      </AdminLayout>
+    </>
   );
 };
 

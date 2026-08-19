@@ -43,18 +43,11 @@ const Team = () => {
     );
   }
 
-  if (error) {
-    return (
-      <div className="min-h-screen bg-[#030303] text-white flex items-center justify-center font-sans">
-        <div className="text-center space-y-4 max-w-md p-6 border border-red-500/20 bg-red-950/10 rounded-3xl">
-          <p className="text-red-400 text-base font-bold">Error loading elite team members</p>
-          <p className="text-neutral-400 text-xs leading-relaxed">
-            There was an issue connecting to our servers. Please refresh the page or contact support if the issue persists.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  // Deliberately no early-return "error" screen here: `displayTeam` below
+  // already falls back to demo team members when the API call fails, so the
+  // page always renders full content (title, meta, real text) instead of a
+  // near-empty error card. A near-empty page on a real API hiccup is exactly
+  // what got /team flagged as a Soft 404 in Search Console.
 
   const displayTeam = Array.isArray(team) && team.length > 0 ? team : [
     { _id: 'demo-1', name: 'Alex Johnson', role: 'Chief Technical Officer', bio: 'Architecting scalable high-throughput cloud networks and microservices.', color: 'from-purple-500 to-pink-500', image: null, linkedin: 'https://linkedin.com', email: 'alex@speshway.com' },
@@ -135,6 +128,33 @@ const Team = () => {
           "T-Hub team members"
         ].join(", ")} />
         <link rel="canonical" href="https://speshway.com/team" />
+        {/* Person schema only for real, API-backed team members — never for
+            the demo/placeholder fallback entries used when the API is down. */}
+        {Array.isArray(team) && team.length > 0 && (
+          <script type="application/ld+json">
+            {JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "ItemList",
+              "itemListElement": team.map((member: any, index: number) => ({
+                "@type": "ListItem",
+                "position": index + 1,
+                "item": {
+                  "@type": "Person",
+                  "name": member.name,
+                  "jobTitle": member.role,
+                  "worksFor": {
+                    "@type": "Organization",
+                    "name": "Speshway Solutions Private Limited",
+                    "url": "https://speshway.com/"
+                  },
+                  ...(member.image?.url ? { "image": member.image.url } : {}),
+                  ...(member.linkedin ? { "sameAs": [member.linkedin] } : {}),
+                  ...(member.email ? { "email": member.email } : {})
+                }
+              }))
+            })}
+          </script>
+        )}
       </Helmet>
 
       <Navbar />
@@ -201,6 +221,7 @@ const Team = () => {
                             <img
                               src={getOptimizedImageUrl(member.image.url)}
                               alt={member.name}
+                              loading="lazy"
                               className="w-40 h-40 sm:w-44 sm:h-44 object-cover object-center rounded-full border-4 border-white/10 shadow-2xl relative z-10 group-hover:scale-105 transition-transform duration-500"
                             />
                           </div>

@@ -11,6 +11,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 const Home = lazy(() => import("./pages/Home"));
 const About = lazy(() => import("./pages/About"));
 const Services = lazy(() => import("./pages/Services"));
+const ServiceDetail = lazy(() => import("./pages/services/ServiceDetail"));
 const Portfolio = lazy(() => import("./pages/Portfolio"));
 const ProjectDetails = lazy(() => import("./pages/ProjectDetails"));
 const Team = lazy(() => import("./pages/Team"));
@@ -28,6 +29,7 @@ const AdminLogin = lazy(() => import("./pages/admin/Login"));
 const Dashboard = lazy(() => import("./pages/admin/Dashboard"));
 const ManageServices = lazy(() => import("./pages/admin/ManageServices"));
 const ManagePortfolio = lazy(() => import("./pages/admin/ManagePortfolio"));
+const ManageProjectForm = lazy(() => import("./pages/admin/ManageProjectForm"));
 const ManageTeam = lazy(() => import("./pages/admin/ManageTeam"));
 const ManageGallery = lazy(() => import("./pages/admin/ManageGallery"));
 const ManageClients = lazy(() => import("./pages/admin/ManageClients"));
@@ -98,6 +100,7 @@ const RouterViews = () => {
         <Route path="/" element={<PageTransition><Home /></PageTransition>} />
         <Route path="/about" element={<PageTransition><About /></PageTransition>} />
         <Route path="/services" element={<PageTransition><Services /></PageTransition>} />
+        <Route path="/services/:serviceSlug" element={<PageTransition><ServiceDetail /></PageTransition>} />
         <Route path="/projects" element={<PageTransition><Portfolio /></PageTransition>} />
         <Route path="/projects/:id" element={<PageTransition><ProjectDetails /></PageTransition>} />
         <Route path="/team" element={<PageTransition><Team /></PageTransition>} />
@@ -156,6 +159,8 @@ const RouterViews = () => {
         <Route path="/admin/dashboard" element={<ProtectedRoute roles={["admin","hr"]}><PageTransition><Dashboard /></PageTransition></ProtectedRoute>} />
         <Route path="/admin/services" element={<ProtectedRoute roles={["admin","hr"]}><PageTransition><ManageServices /></PageTransition></ProtectedRoute>} />
         <Route path="/admin/projects" element={<ProtectedRoute roles={["admin","hr"]}><PageTransition><ManagePortfolio /></PageTransition></ProtectedRoute>} />
+        <Route path="/admin/projects/new" element={<ProtectedRoute roles={["admin","hr"]}><PageTransition><ManageProjectForm /></PageTransition></ProtectedRoute>} />
+        <Route path="/admin/projects/:id/edit" element={<ProtectedRoute roles={["admin","hr"]}><PageTransition><ManageProjectForm /></PageTransition></ProtectedRoute>} />
         <Route path="/admin/team" element={<ProtectedRoute roles={["admin","hr"]}><PageTransition><ManageTeam /></PageTransition></ProtectedRoute>} />
         <Route path="/admin/gallery" element={<ProtectedRoute roles={["admin","hr"]}><PageTransition><ManageGallery /></PageTransition></ProtectedRoute>} />
         <Route path="/admin/home-banners" element={<ProtectedRoute roles={["admin","hr"]}><PageTransition><ManageHomeBanners /></PageTransition></ProtectedRoute>} />
@@ -171,6 +176,10 @@ const RouterViews = () => {
 };
 
 import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const App = () => {
   useEffect(() => {
@@ -185,14 +194,20 @@ const App = () => {
 
     (window as any).lenis = lenis;
 
-    function raf(time: number) {
-      lenis.raf(time);
-      requestAnimationFrame(raf);
-    }
+    // Keep GSAP ScrollTrigger in sync with Lenis's smooth-scrolled position,
+    // and drive Lenis off GSAP's own ticker so both stay on the same frame
+    // clock — without this, pages using ScrollTrigger (e.g. project detail
+    // reveal animations) desync from Lenis and feel janky/not-smooth.
+    lenis.on('scroll', ScrollTrigger.update);
 
-    requestAnimationFrame(raf);
-    
+    const tickerCallback = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(tickerCallback);
+    gsap.ticker.lagSmoothing(0);
+
     return () => {
+      gsap.ticker.remove(tickerCallback);
       lenis.destroy();
       (window as any).lenis = null;
     };

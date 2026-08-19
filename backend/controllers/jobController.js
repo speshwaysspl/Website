@@ -1,4 +1,6 @@
+const mongoose = require('mongoose');
 const Job = require('../models/Job');
+const { generateUniqueSlug } = require('../utils/slugify');
 
 // @desc    Get all jobs (optionally only open)
 // @route   GET /api/jobs
@@ -20,15 +22,23 @@ const getJobs = async (req, res) => {
 // @access  Public
 const getJob = async (req, res) => {
   try {
-    const job = await Job.findById(req.params.id);
+    const param = req.params.id;
+    let job = await Job.findOne({ slug: param });
+    if (!job && mongoose.isValidObjectId(param)) {
+      job = await Job.findById(param);
+    }
     if (!job) {
       return res.status(404).json({ message: 'Job not found' });
     }
-    if (job.jobNumber == null) {
+    if (job.jobNumber == null || !job.slug) {
       try {
-        const last = await Job.findOne().sort({ jobNumber: -1 }).select('jobNumber');
-        const nextNumber = (last?.jobNumber || 0) + 1;
-        job.jobNumber = nextNumber;
+        if (job.jobNumber == null) {
+          const last = await Job.findOne().sort({ jobNumber: -1 }).select('jobNumber');
+          job.jobNumber = (last?.jobNumber || 0) + 1;
+        }
+        if (!job.slug) {
+          job.slug = await generateUniqueSlug(Job, job.title, job._id);
+        }
         await job.save();
       } catch (e) {}
     }
@@ -49,6 +59,7 @@ const createJob = async (req, res) => {
     const job = new Job({
       ...req.body,
       jobNumber: nextNumber,
+      slug: await generateUniqueSlug(Job, req.body.title),
       postedAt: Date.now(),
       updatedAt: Date.now(),
     });
@@ -69,6 +80,9 @@ const updateJob = async (req, res) => {
       return res.status(404).json({ message: 'Job not found' });
     }
     Object.assign(job, req.body);
+    if (!job.slug) {
+      job.slug = await generateUniqueSlug(Job, job.title, job._id);
+    }
     job.updatedAt = Date.now();
     const updatedJob = await job.save();
     res.json(updatedJob);

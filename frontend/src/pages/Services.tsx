@@ -1,4 +1,4 @@
-import { Code, Smartphone, Cloud, Brain, Database, Shield, Globe, ArrowRight, Sparkles, Target, Compass } from "lucide-react";
+import { Code, Smartphone, Cloud, Brain, Database, Shield, Globe, ArrowRight, Target, Compass } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Navbar from "@/components/Navbar";
@@ -11,6 +11,19 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { useState, useRef, useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { SEO_KEYWORDS } from "@/lib/seo-utils";
+import { SERVICES } from "@/lib/services-data";
+
+// Matches a service card's title against the known dedicated-page catalog
+// so only services that actually have a real /services/:slug page get a link.
+const findServiceSlug = (title: string) => {
+  const normalized = (title || "").toLowerCase();
+  const match = SERVICES.find(
+    (s) =>
+      normalized.includes(s.shortTitle.toLowerCase()) ||
+      s.shortTitle.toLowerCase().includes(normalized)
+  );
+  return match?.slug;
+};
 import { motion, useScroll, useTransform, useSpring } from "framer-motion";
 
 // Icon mapping
@@ -132,20 +145,11 @@ const Services = () => {
     );
   }
 
-  if (error) {
-    return (
-      <div className="min-h-screen bg-[#030712] flex flex-col justify-between">
-        <Navbar />
-        <section className="flex-grow flex items-center justify-center py-32">
-          <div className="text-center max-w-md p-8 rounded-3xl border border-red-500/20 bg-red-500/5 backdrop-blur-md">
-            <p className="text-red-400 font-bold mb-4">Error loading services. Please try again later.</p>
-            <Button onClick={() => window.location.reload()} className="bg-red-500 hover:bg-red-600 text-white">Retry Connection</Button>
-          </div>
-        </section>
-        <Footer />
-      </div>
-    );
-  }
+  // Deliberately no early-return "error" screen here: `services` above
+  // already falls back to fallbackServices when the API call fails, so the
+  // page below always renders full content (title, meta, real text) instead
+  // of a near-empty error card. A near-empty page on a real API hiccup is
+  // exactly what got /services flagged as a Soft 404 in Search Console.
 
   return (
     <div className="min-h-screen bg-[#030712] text-foreground selection:bg-primary/30 relative overflow-hidden" ref={containerRef}>
@@ -199,10 +203,6 @@ const Services = () => {
             style={{ y: heroY, opacity: heroOpacity, scale: heroScale }}
             className="max-w-4xl mx-auto text-center"
           >
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 font-extrabold text-xs uppercase tracking-widest mb-6">
-              <Sparkles className="w-3.5 h-3.5" />
-              Empowering Digital Visions
-            </div>
             <h1 className="text-3xl sm:text-5xl md:text-7xl font-extrabold tracking-tighter text-white mb-8 leading-[1.1] text-center flex flex-col items-center">
               <span className="block mb-2 md:mb-3">Our Premium</span>
               <span className="block text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-teal-400 to-indigo-400">
@@ -223,6 +223,7 @@ const Services = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {services.map((service: any, index: number) => {
                 const IconComponent = iconMap[service.icon] || Code;
+                const detailSlug = findServiceSlug(service.title);
                 return (
                   <motion.div
                     key={service._id || index}
@@ -264,6 +265,16 @@ const Services = () => {
                             </span>
                           ))}
                         </div>
+
+                        {detailSlug && (
+                          <Link
+                            to={`/services/${detailSlug}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1.5 text-sm font-bold text-indigo-400 hover:text-indigo-300 transition-colors pt-2"
+                          >
+                            Learn more <ArrowRight className="w-3.5 h-3.5" />
+                          </Link>
+                        )}
                       </div>
                     </GlowCard>
                   </motion.div>

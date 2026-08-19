@@ -10,9 +10,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-import { LogOut, ArrowLeft, Mail, Send, MessageSquare } from 'lucide-react';
+import AdminLayout from '@/components/admin/AdminLayout';
+import { Mail, Send, MessageSquare, Trash2 } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 
 const Submissions = () => {
@@ -109,6 +108,54 @@ const Submissions = () => {
     },
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/contact/submission/${id}`),
+    onSuccess: (_response, id) => {
+      queryClient.setQueryData(['submissions', statusFilter, typeFilter], (old: any) => {
+        if (!old) return old;
+        return old.filter((submission: any) => submission._id !== id);
+      });
+      queryClient.invalidateQueries({ queryKey: ['submissions'] });
+      toast({ title: 'Submission deleted successfully' });
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error deleting submission',
+        description: error.response?.data?.message || 'Failed to delete submission.',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const handleDelete = (submissionId: string) => {
+    if (confirm('Are you sure you want to delete this submission? This action cannot be undone.')) {
+      deleteMutation.mutate(submissionId);
+    }
+  };
+
+  const deleteAllMutation = useMutation({
+    mutationFn: () => api.delete('/contact/submissions'),
+    onSuccess: () => {
+      queryClient.setQueryData(['submissions', statusFilter, typeFilter], []);
+      queryClient.invalidateQueries({ queryKey: ['submissions'] });
+      toast({ title: 'All submissions deleted successfully' });
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error deleting submissions',
+        description: error.response?.data?.message || 'Failed to delete submissions.',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const handleDeleteAll = () => {
+    if (!data || data.length === 0) return;
+    if (confirm(`Are you sure you want to delete all ${data.length} submission(s)? This action cannot be undone.`)) {
+      deleteAllMutation.mutate();
+    }
+  };
+
   const handleReply = (submissionId: string) => {
     if (!replyMessage.trim()) {
       toast({
@@ -173,59 +220,32 @@ const Submissions = () => {
   };
 
   if (isLoading) return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <section className="pt-16 pb-16">
-        <div className="container mx-auto px-4">
-          <div className="text-center">Loading...</div>
-        </div>
-      </section>
-      <Footer />
-    </div>
+    <AdminLayout title="Submissions" description="Manage contact form submissions and resumes">
+      <div className="text-center py-16 text-muted-foreground">Loading...</div>
+    </AdminLayout>
   );
 
   if (error) return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <section className="pt-16 pb-16">
-        <div className="container mx-auto px-4">
-          <div className="text-center text-red-500">An error has occurred: {error.message}</div>
-        </div>
-      </section>
-      <Footer />
-    </div>
+    <AdminLayout title="Submissions" description="Manage contact form submissions and resumes">
+      <div className="text-center py-16 text-red-500">An error has occurred: {error.message}</div>
+    </AdminLayout>
   );
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <Helmet>
         <title>Admin – Submissions | Speshway Solutions</title>
         <meta name="robots" content="noindex,nofollow" />
         <link rel="canonical" href="https://www.speshway.com/admin/submissions" />
       </Helmet>
-      <Navbar />
-      
-      <section className="pt-36 sm:pt-40 pb-12 sm:pb-16">
-        <div className="container mx-auto px-4">
-          <div className="max-w-6xl mx-auto">
-            <div className="mb-8">
-              <h1 className="text-3xl font-bold text-foreground mb-2">Submissions</h1>
-              <p className="text-muted-foreground">Manage contact form submissions and resumes</p>
-              <div className="mt-4">
-                <Button variant="ghost" onClick={() => navigate('/admin/dashboard')}>
-                  <ArrowLeft size={16} className="mr-2" />
-                  Back to Dashboard
-                </Button>
-              </div>
-            </div>
-
+      <AdminLayout title="Submissions" description="Manage contact form submissions and resumes">
             <Card className="bg-card/50 backdrop-blur-sm border-border">
               <CardHeader>
                 <CardTitle>Submissions</CardTitle>
                 <CardDescription>View and manage all contact form submissions</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-6">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 mb-6">
                   <Select value={statusFilter} onValueChange={setStatusFilter}>
                     <SelectTrigger className="w-full sm:w-[180px]">
                       <SelectValue placeholder="Filter by status" />
@@ -249,6 +269,17 @@ const Submissions = () => {
                       <SelectItem value="message">Message</SelectItem>
                     </SelectContent>
                   </Select>
+
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="flex items-center gap-2 sm:ml-auto"
+                    onClick={handleDeleteAll}
+                    disabled={!data || data.length === 0 || deleteAllMutation.isPending}
+                  >
+                    <Trash2 size={14} />
+                    Delete All
+                  </Button>
                 </div>
 
                 <div className="space-y-4">
@@ -438,7 +469,18 @@ const Submissions = () => {
                               </DialogContent>
                             </Dialog>
                             </>
-                            
+
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              className="flex items-center gap-2"
+                              onClick={() => handleDelete(submission._id)}
+                              disabled={deleteMutation.isPending}
+                            >
+                              <Trash2 size={14} />
+                              Delete
+                            </Button>
+
                             <span className="text-xs text-muted-foreground">
                               {submission.createdAt ? new Date(submission.createdAt).toLocaleString() : 'N/A'}
                             </span>
@@ -456,12 +498,8 @@ const Submissions = () => {
                 )}
               </CardContent>
             </Card>
-          </div>
-        </div>
-      </section>
-
-      <Footer />
-    </div>
+      </AdminLayout>
+    </>
   );
 };
 

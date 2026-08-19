@@ -172,20 +172,6 @@ const About = () => {
           style={{ y: heroY, opacity: heroOpacity, scale: heroScale }}
           className="container mx-auto px-4 relative z-10 flex flex-col items-center text-center"
         >
-          {/* Badge */}
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
-            className="mb-8 inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-indigo-500/20 bg-indigo-500/10 backdrop-blur-xl hover:bg-indigo-500/20 transition-colors cursor-pointer group shadow-[0_0_30px_rgba(99,102,241,0.15)]"
-          >
-            <Sparkles className="w-4 h-4 text-teal-400 group-hover:text-teal-300 transition-colors" />
-            <span className="text-sm font-semibold text-indigo-100 tracking-wide">
-              Trusted Since 2017
-            </span>
-            <ChevronRight className="w-4 h-4 text-indigo-300 group-hover:translate-x-1 transition-transform" />
-          </motion.div>
-
           <h1 className="text-3xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-white mb-8 max-w-5xl leading-tight">
             Empowering <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-400 via-indigo-400 to-purple-400 drop-shadow-md">Innovation</span> through <span className="text-indigo-300 italic font-serif">Excellence</span>
           </h1>
@@ -208,9 +194,10 @@ const About = () => {
             >
               <div className="absolute -inset-4 bg-gradient-to-r from-indigo-500 to-teal-500 rounded-3xl blur-xl opacity-10 group-hover:opacity-20 transition duration-1000"></div>
               <div className="relative overflow-hidden rounded-3xl border border-white/5 shadow-2xl">
-                <img 
-                  src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?q=80&w=2070&auto=format&fit=crop" 
-                  alt="Team Collaboration" 
+                <img
+                  src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?q=80&w=2070&auto=format&fit=crop"
+                  alt="Team Collaboration"
+                  loading="lazy"
                   className="w-full h-[500px] object-cover transition-transform duration-700 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-gray-950 via-transparent to-transparent"></div>
@@ -277,9 +264,10 @@ const About = () => {
               >
                 <GlowCard className="h-full" cardClassName="flex flex-col h-full">
                   <div className="relative h-48 overflow-hidden">
-                    <img 
-                      src={item.image} 
-                      alt={item.title} 
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      loading="lazy"
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-950/20 to-transparent" />

@@ -49,7 +49,7 @@ const SEO = ({
     },
     "contactPoint": {
       "@type": "ContactPoint",
-      "telephone": "+91 8143431333",
+      "telephone": "+91 9100006020",
       "contactType": "customer service",
       "areaServed": "IN",
       "availableLanguage": "en"
@@ -63,10 +63,10 @@ const SEO = ({
     ],
     "address": {
       "@type": "PostalAddress",
-      "streetAddress": "T-Hub Phase 2, Knowledge City Road, Raidurgam",
-      "addressLocality": "Hyderabad",
+      "streetAddress": "T-Hub, Plot No 1/C, Sy No 83/1, Raidurgam, Knowledge City Rd, panmaktha",
+      "addressLocality": "Hyderabad, Serilingampalle (M)",
       "addressRegion": "Telangana",
-      "postalCode": "500081",
+      "postalCode": "500032",
       "addressCountry": "IN"
     },
     "hasOfferCatalog": {

@@ -7,11 +7,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-import { Plus, Edit, Trash2, ArrowLeft, LogOut, Upload, X } from 'lucide-react';
+import AdminLayout from '@/components/admin/AdminLayout';
+import { Plus, Edit, Trash2, Upload, X } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { getOptimizedImageUrl } from '@/lib/utils';
 import Cropper from 'react-easy-crop';
@@ -243,59 +242,48 @@ const ManageTeam = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <section className="pt-13 pb-13">
-          <div className="container mx-auto px-4">
-            <div className="text-center">Loading...</div>
-          </div>
-        </section>
-        <Footer />
-      </div>
+      <AdminLayout title="Team" description="Add, edit, or delete team members">
+        <div className="text-center py-16 text-muted-foreground">Loading...</div>
+      </AdminLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <Helmet>
         <title>Admin – Manage Team | Speshway Solutions</title>
         <meta name="robots" content="noindex,nofollow" />
         <link rel="canonical" href="https://www.speshway.com/admin/team" />
       </Helmet>
-      <Navbar />
-      
-      <section className="pt-28 sm:pt-32 pb-12 sm:pb-16">
-        <div className="container mx-auto px-4">
-          <div className="max-w-6xl mx-auto">
-            <div className="mb-8">
-              <h1 className="text-3xl font-bold text-foreground mb-2">Manage Team</h1>
-              <p className="text-muted-foreground">Add, edit, or delete team members</p>
-              <div className="mt-4">
-                <Button variant="ghost" onClick={() => navigate('/admin/dashboard')}>
-                  <ArrowLeft size={16} className="mr-2" />
-                  Back to Dashboard
+      <AdminLayout title="Team" description="Add, edit, or delete team members">
+            <div className="mb-6 space-y-6">
+              {!isDialogOpen && (
+                <Button onClick={() => { resetForm(); setIsDialogOpen(true); }}>
+                  <Plus size={16} className="mr-2" />
+                  Add New Team Member
                 </Button>
-              </div>
-            </div>
+              )}
 
-            <div className="mb-6">
-              <Dialog open={isDialogOpen} onOpenChange={(open) => {
-                setIsDialogOpen(open);
-                if (!open) resetForm();
-              }}>
-                <DialogTrigger asChild>
-                  <Button onClick={() => resetForm()}>
-                    <Plus size={16} className="mr-2" />
-                    Add New Team Member
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="w-[95vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-                  <DialogHeader>
-                    <DialogTitle>{editingMember ? 'Edit Team Member' : 'Add New Team Member'}</DialogTitle>
-                    <DialogDescription>
-                      {editingMember ? 'Update the team member details' : 'Create a new team member'}
-                    </DialogDescription>
-                  </DialogHeader>
+              {isDialogOpen && (
+                <Card className="bg-card/50 backdrop-blur-sm border-border">
+                  <CardHeader className="flex flex-row items-start justify-between space-y-0">
+                    <div>
+                      <CardTitle>{editingMember ? 'Edit Team Member' : 'Add New Team Member'}</CardTitle>
+                      <CardDescription>
+                        {editingMember ? 'Update the team member details' : 'Create a new team member'}
+                      </CardDescription>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => { setIsDialogOpen(false); resetForm(); }}
+                      aria-label="Close form"
+                    >
+                      <X size={18} />
+                    </Button>
+                  </CardHeader>
+                  <CardContent>
                   <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
                       <Label htmlFor="name">Name</Label>
@@ -425,8 +413,9 @@ const ManageTeam = () => {
                       </Button>
                     </div>
                   </form>
-                </DialogContent>
-              </Dialog>
+                  </CardContent>
+                </Card>
+              )}
               <Dialog open={isCropOpen} onOpenChange={(open) => setIsCropOpen(open)}>
                 <DialogContent className="w-[95vw] sm:max-w-2xl">
                   <DialogHeader>
@@ -526,12 +515,8 @@ const ManageTeam = () => {
                 <p className="text-muted-foreground">No team members found. Add your first team member!</p>
               </div>
             )}
-          </div>
-        </div>
-      </section>
-
-      <Footer />
-    </div>
+      </AdminLayout>
+    </>
   );
 };
 

@@ -164,12 +164,6 @@ export const SPESHWAY_INTERNAL_LINK_PAGES: SpeshwayInternalLinkPage[] = [
     anchors: ["Speshway Solutions Blog", "Latest IT Insights", "Software Development News"]
   },
   {
-    url: "/gallery",
-    name: "Blog & Insights",
-    slug: "gallery",
-    anchors: ["Speshway Solutions Blog", "Latest IT Insights", "Software Development News"]
-  },
-  {
     url: "/career",
     name: "Careers",
     slug: "career",

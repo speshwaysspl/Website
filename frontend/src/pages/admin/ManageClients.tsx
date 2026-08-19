@@ -7,11 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-import { Plus, Edit, Trash2, ArrowLeft, LogOut, Users } from 'lucide-react';
+import AdminLayout from '@/components/admin/AdminLayout';
+import { Plus, Edit, Trash2, X } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 
 const ManageClients = () => {
@@ -141,101 +139,91 @@ const ManageClients = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <section className="pt-32 pb-20">
-          <div className="container mx-auto px-4">
-            <div className="text-center">Loading...</div>
-          </div>
-        </section>
-        <Footer />
-      </div>
+      <AdminLayout title="Clients" description="Add, edit, or delete clients">
+        <div className="text-center py-16 text-muted-foreground">Loading...</div>
+      </AdminLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <Helmet>
         <title>Admin – Manage Clients | Speshway Solutions</title>
         <meta name="robots" content="noindex,nofollow" />
         <link rel="canonical" href="https://www.speshway.com/admin/clients" />
       </Helmet>
-      <Navbar />
-
-      <section className="pt-36 sm:pt-40 pb-14 sm:pb-20">
-        <div className="container mx-auto px-4">
-          <div className="max-w-6xl mx-auto">
-            <div className="mb-8">
-              <h1 className="text-3xl font-bold text-foreground mb-2">Manage Clients</h1>
-              <p className="text-muted-foreground">Add, edit, or delete clients</p>
-              <div className="mt-4">
-                <Button variant="ghost" onClick={() => navigate('/admin/dashboard')}>
-                  <ArrowLeft size={16} className="mr-2" />
-                  Back to Dashboard
+      <AdminLayout title="Clients" description="Add, edit, or delete clients">
+            <div className="mb-6 space-y-6">
+              {!isDialogOpen && (
+                <Button onClick={() => { resetForm(); setIsDialogOpen(true); }}>
+                  <Plus size={16} className="mr-2" />
+                  Add New Client
                 </Button>
-              </div>
-            </div>
+              )}
 
-            <div className="mb-6">
-              <Dialog open={isDialogOpen} onOpenChange={(open) => {
-                setIsDialogOpen(open);
-                if (!open) resetForm();
-              }}>
-                <DialogTrigger asChild>
-                  <Button onClick={() => resetForm()}>
-                    <Plus size={16} className="mr-2" />
-                    Add New Client
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>{editingClient ? 'Edit Client' : 'Add New Client'}</DialogTitle>
-                    <DialogDescription>
-                      {editingClient ? 'Update the client details' : 'Create a new client'}
-                    </DialogDescription>
-                  </DialogHeader>
-                  <form onSubmit={handleSubmit} className="space-y-4">
+              {isDialogOpen && (
+                <Card className="bg-card/50 backdrop-blur-sm border-border">
+                  <CardHeader className="flex flex-row items-start justify-between space-y-0">
                     <div>
-                      <Label htmlFor="name">Client Name</Label>
-                      <Input
-                        id="name"
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        required
-                      />
+                      <CardTitle>{editingClient ? 'Edit Client' : 'Add New Client'}</CardTitle>
+                      <CardDescription>
+                        {editingClient ? 'Update the client details' : 'Create a new client'}
+                      </CardDescription>
                     </div>
-                    <div>
-                      <Label htmlFor="logo">Logo URL (optional)</Label>
-                      <Input
-                        id="logo"
-                        value={formData.logo}
-                        onChange={(e) => setFormData({ ...formData, logo: e.target.value })}
-                        placeholder="https://example.com/logo.png"
-                      />
-                    </div>
-                    
-                    <div className="flex items-center space-x-2">
-                      <Switch
-                        id="isActive"
-                        checked={formData.isActive}
-                        onCheckedChange={(checked) => setFormData({ ...formData, isActive: checked })}
-                      />
-                      <Label htmlFor="isActive">Active (visible on homepage)</Label>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button type="submit" className="flex-1">
-                        {editingClient ? 'Update' : 'Create'}
-                      </Button>
-                      <Button type="button" variant="outline" onClick={() => {
-                        setIsDialogOpen(false);
-                        resetForm();
-                      }}>
-                        Cancel
-                      </Button>
-                    </div>
-                  </form>
-                </DialogContent>
-              </Dialog>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => { setIsDialogOpen(false); resetForm(); }}
+                      aria-label="Close form"
+                    >
+                      <X size={18} />
+                    </Button>
+                  </CardHeader>
+                  <CardContent>
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                      <div>
+                        <Label htmlFor="name">Client Name</Label>
+                        <Input
+                          id="name"
+                          value={formData.name}
+                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                          required
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="logo">Logo URL (optional)</Label>
+                        <Input
+                          id="logo"
+                          value={formData.logo}
+                          onChange={(e) => setFormData({ ...formData, logo: e.target.value })}
+                          placeholder="https://example.com/logo.png"
+                        />
+                      </div>
+
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="isActive"
+                          checked={formData.isActive}
+                          onCheckedChange={(checked) => setFormData({ ...formData, isActive: checked })}
+                        />
+                        <Label htmlFor="isActive">Active (visible on homepage)</Label>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button type="submit" className="flex-1">
+                          {editingClient ? 'Update' : 'Create'}
+                        </Button>
+                        <Button type="button" variant="outline" onClick={() => {
+                          setIsDialogOpen(false);
+                          resetForm();
+                        }}>
+                          Cancel
+                        </Button>
+                      </div>
+                    </form>
+                  </CardContent>
+                </Card>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -293,12 +281,8 @@ const ManageClients = () => {
                 <p className="text-muted-foreground">No clients found. Add your first client!</p>
               </div>
             )}
-          </div>
-        </div>
-      </section>
-
-      <Footer />
-    </div>
+      </AdminLayout>
+    </>
   );
 };
 

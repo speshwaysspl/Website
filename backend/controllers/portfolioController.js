@@ -1,5 +1,7 @@
+const mongoose = require('mongoose');
 const Portfolio = require('../models/Portfolio');
 const { cloudinary } = require('../config/cloudinary');
+const { generateUniqueSlug } = require('../utils/slugify');
 
 // @desc    Get all portfolios
 // @route   GET /api/portfolios
@@ -18,7 +20,11 @@ const getPortfolios = async (req, res) => {
 // @access  Public
 const getPortfolio = async (req, res) => {
   try {
-    const portfolio = await Portfolio.findById(req.params.id);
+    const param = req.params.id;
+    let portfolio = await Portfolio.findOne({ slug: param });
+    if (!portfolio && mongoose.isValidObjectId(param)) {
+      portfolio = await Portfolio.findById(param);
+    }
     if (!portfolio) {
       return res.status(404).json({ message: 'Portfolio not found' });
     }
@@ -41,7 +47,9 @@ const createPortfolio = async (req, res) => {
         ? (req.body.status || '').toLowerCase()
         : 'upcoming',
       demoUrl: req.body.demoUrl || '',
-      technologies: typeof req.body.technologies === 'string' 
+      hideTitle: req.body.hideTitle === 'true' || req.body.hideTitle === true,
+      projectType: ['app', 'website'].includes(req.body.projectType) ? req.body.projectType : 'app',
+      technologies: typeof req.body.technologies === 'string'
         ? JSON.parse(req.body.technologies) 
         : req.body.technologies,
       features: typeof req.body.features === 'string'
@@ -50,6 +58,12 @@ const createPortfolio = async (req, res) => {
       results: typeof req.body.results === 'string'
         ? JSON.parse(req.body.results)
         : (Array.isArray(req.body.results) ? req.body.results : []),
+      howItWorks: typeof req.body.howItWorks === 'string'
+        ? JSON.parse(req.body.howItWorks)
+        : (Array.isArray(req.body.howItWorks) ? req.body.howItWorks : []),
+      appFeatures: typeof req.body.appFeatures === 'string'
+        ? JSON.parse(req.body.appFeatures)
+        : (Array.isArray(req.body.appFeatures) ? req.body.appFeatures : []),
       color: req.body.color || 'from-blue-500/20 to-cyan-500/20',
       index: req.body.index ? Number(req.body.index) : 0,
       updatedAt: Date.now()
@@ -70,6 +84,8 @@ const createPortfolio = async (req, res) => {
         publicId: file.filename
       }));
     }
+
+    portfolioData.slug = await generateUniqueSlug(Portfolio, portfolioData.title);
 
     const portfolio = new Portfolio(portfolioData);
     const createdPortfolio = await portfolio.save();
@@ -100,6 +116,10 @@ const updatePortfolio = async (req, res) => {
       }
     }
     if (typeof req.body.demoUrl !== 'undefined') portfolio.demoUrl = req.body.demoUrl || '';
+    if (typeof req.body.hideTitle !== 'undefined') portfolio.hideTitle = req.body.hideTitle === 'true' || req.body.hideTitle === true;
+    if (typeof req.body.projectType !== 'undefined' && ['app', 'website'].includes(req.body.projectType)) {
+      portfolio.projectType = req.body.projectType;
+    }
     if (req.body.technologies) {
       portfolio.technologies = typeof req.body.technologies === 'string' 
         ? JSON.parse(req.body.technologies) 
@@ -114,6 +134,16 @@ const updatePortfolio = async (req, res) => {
       portfolio.results = typeof req.body.results === 'string'
         ? JSON.parse(req.body.results)
         : (Array.isArray(req.body.results) ? req.body.results : []);
+    }
+    if (typeof req.body.howItWorks !== 'undefined') {
+      portfolio.howItWorks = typeof req.body.howItWorks === 'string'
+        ? JSON.parse(req.body.howItWorks)
+        : (Array.isArray(req.body.howItWorks) ? req.body.howItWorks : []);
+    }
+    if (typeof req.body.appFeatures !== 'undefined') {
+      portfolio.appFeatures = typeof req.body.appFeatures === 'string'
+        ? JSON.parse(req.body.appFeatures)
+        : (Array.isArray(req.body.appFeatures) ? req.body.appFeatures : []);
     }
     if (req.body.color) portfolio.color = req.body.color;
     if (typeof req.body.index !== 'undefined') portfolio.index = Number(req.body.index) || 0;
@@ -160,6 +190,13 @@ const updatePortfolio = async (req, res) => {
         publicId: file.filename
       }));
       portfolio.screenshots = [...(portfolio.screenshots || []), ...newScreenshots];
+    }
+
+    // Backfill a slug for older records that predate the slug field.
+    // Deliberately NOT regenerated when the title changes, so existing
+    // indexed /projects/:slug URLs never break.
+    if (!portfolio.slug) {
+      portfolio.slug = await generateUniqueSlug(Portfolio, portfolio.title, portfolio._id);
     }
 
     portfolio.updatedAt = Date.now();

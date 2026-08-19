@@ -568,6 +568,38 @@ const deleteSubmission = async (req, res) => {
   }
 };
 
+// @desc    Delete all submissions
+// @route   DELETE /api/contact/submissions
+// @access  Private/Admin
+const deleteAllSubmissions = async (req, res) => {
+  try {
+    const submissions = await Contact.find({}, 'resume');
+
+    for (const submission of submissions) {
+      if (submission.resume && submission.resume.path) {
+        fs.unlink(submission.resume.path, (err) => {
+          if (err) console.error('Error deleting resume file:', err);
+        });
+      }
+    }
+
+    const result = await Contact.deleteMany({});
+
+    res.status(200).json({
+      success: true,
+      message: 'All submissions deleted successfully',
+      deletedCount: result.deletedCount
+    });
+  } catch (error) {
+    console.error('Delete all submissions error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to delete submissions',
+      error: error.message
+    });
+  }
+};
+
 module.exports = {
   submitContact,
   getSubmissions,
@@ -575,5 +607,6 @@ module.exports = {
   updateSubmissionStatus,
   replyToSubmission,
   deleteSubmission,
+  deleteAllSubmissions,
   upload
 };

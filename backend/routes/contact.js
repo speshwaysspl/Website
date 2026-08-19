@@ -7,6 +7,7 @@ const {
   updateSubmissionStatus,
   replyToSubmission,
   deleteSubmission,
+  deleteAllSubmissions,
   upload
 } = require('../controllers/contactController');
 const { protect, admin } = require('../middleware/authMiddleware');
@@ -20,5 +21,6 @@ router.get('/submission/:id', protect, admin, getSubmission);
 router.put('/submission/:id/status', protect, admin, updateSubmissionStatus);
 router.post('/submission/:id/reply', protect, admin, replyToSubmission);
 router.delete('/submission/:id', protect, admin, deleteSubmission);
+router.delete('/submissions', protect, admin, deleteAllSubmissions);
 
 module.exports = router;

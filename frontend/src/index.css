@@ -34,6 +34,43 @@
   font-display: swap;
 }
 
+/* Hide the browser scrollbar while keeping scroll functional */
+html {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge legacy */
+}
+html::-webkit-scrollbar {
+  display: none; /* Chrome/Safari/Edge */
+}
+
+/* Admin sidebar: slim, tinted scrollbar so it reads distinctly from the page */
+.admin-scroll-sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(99, 102, 241, 0.35) transparent;
+}
+.admin-scroll-sidebar::-webkit-scrollbar {
+  width: 5px;
+}
+.admin-scroll-sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.admin-scroll-sidebar::-webkit-scrollbar-thumb {
+  background-color: rgba(99, 102, 241, 0.35);
+  border-radius: 999px;
+}
+.admin-scroll-sidebar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(99, 102, 241, 0.55);
+}
+
+/* Admin main content: scrolls independently, native bar hidden */
+.admin-scroll-content {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.admin-scroll-content::-webkit-scrollbar {
+  display: none;
+}
+
 .marquee-wrap { overflow: hidden; }
 .marquee { display: flex; gap: 1.5rem; white-space: nowrap; will-change: transform; animation: marquee-left 30s linear infinite; flex-wrap: nowrap; }
 .marquee > * { flex: 0 0 auto; }

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useEffect } from 'react';
 import api from '@/lib/api';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -10,6 +11,7 @@ import { Helmet } from 'react-helmet-async';
 
 const JobDetails = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
 
   const { data: job, isLoading, error } = useQuery({
     queryKey: ['job', id],
@@ -17,16 +19,27 @@ const JobDetails = () => {
     enabled: !!id,
   });
 
+  // If reached via a legacy /career/<id> link but the job now has a
+  // canonical slug, swap the URL without a full reload (the server also
+  // 301s direct hits on the old URL — see backend/index.js).
+  useEffect(() => {
+    if (job?.slug && id && job.slug !== id) {
+      navigate(`/career/${job.slug}`, { replace: true });
+    }
+  }, [job?.slug, id, navigate]);
+
+  const canonicalUrl = `https://speshway.com/career/${job?.slug || id || ''}`;
+
   return (
     <div className="min-h-screen bg-background">
       <Helmet>
         <title>{job ? `${job.title} – Careers | Speshway Solutions` : 'Careers | Speshway Solutions'}</title>
         <meta name="description" content={job?.description || 'Open roles at Speshway Solutions.'} />
-        <link rel="canonical" href={`https://speshway.com/career/${id || ''}`} />
+        <link rel="canonical" href={canonicalUrl} />
         <meta property="og:title" content={job ? `${job.title} – Careers | Speshway Solutions` : 'Careers | Speshway Solutions'} />
         <meta property="og:description" content={job?.description || 'Open roles at Speshway Solutions.'} />
         <meta property="og:type" content="article" />
-        <meta property="og:url" content={`https://speshway.com/career/${id || ''}`} />
+        <meta property="og:url" content={canonicalUrl} />
         <meta property="og:image" content="https://speshway.com/logo.png" />
         <meta name="twitter:card" content="summary" />
         <script type="application/ld+json">{JSON.stringify({
