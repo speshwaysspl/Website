@@ -130,6 +130,11 @@ app.use((req, res, next) => {
       url.pathname = '/blog';
     } else if (url.pathname.startsWith('/gallery/')) {
       url.pathname = `/blog/${url.pathname.slice('/gallery/'.length)}`;
+    } else if (url.pathname === '/portfolio' || url.pathname === '/clients') {
+      // Legacy pre-rebuild URLs still receiving external links/crawl history
+      // (confirmed via GSC: /portfolio shows as "Crawled - currently not
+      // indexed" because it previously 404'd with no redirect target).
+      url.pathname = '/projects';
     } else if (url.pathname.endsWith('.php')) {
       // Redirect .php pages to their modern equivalents
       if (url.pathname === '/index.php') {

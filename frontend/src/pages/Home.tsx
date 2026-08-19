@@ -194,6 +194,7 @@ const Home = () => {
       <Helmet>
         <title>Speshway Solutions | Best IT Company in Hyderabad | Website and App Development Company in Hyderabad | Best IT Company</title>
         <meta name="description" content={`Speshway Solutions is the ${SEO_KEYWORDS.highRanking[0]} at T-Hub. We provide ${SEO_KEYWORDS.seoTitles[0]}, ${SEO_KEYWORDS.primary[0]}, and ${SEO_KEYWORDS.primary[1]}.`} />
+        <link rel="canonical" href="https://speshway.com/" />
         {/* Keywords and schema preserved... */}
       </Helmet>
 
