@@ -1039,7 +1039,7 @@ const FlexCarousel = ({
             pointer.down = false;
             return;
           }
-          if (Math.abs(dx) > slop) {
+          if (!pointer.touch && Math.abs(dx) > slop) {
             pointer.dragging = true;
             pointer.startX = x;
             pointer.startPos = pos;
@@ -1190,6 +1190,34 @@ const FlexCarousel = ({
       if (!document.hidden) start();
     };
 
+
+    // Touch screens: the browser owns every pan (touch-action in CSS) so vertical page scroll
+    // never gets swallowed; a clearly horizontal swipe is read from passive touch events.
+    const touchSwipe = { x: 0, y: 0, t: 0, on: false };
+    const onTouchStart = e => {
+      if (e.touches.length !== 1) { touchSwipe.on = false; return; }
+      const t = e.touches[0];
+      touchSwipe.x = t.clientX; touchSwipe.y = t.clientY; touchSwipe.t = performance.now(); touchSwipe.on = true;
+    };
+    const onTouchEnd = e => {
+      if (!touchSwipe.on) return;
+      touchSwipe.on = false;
+      const t = e.changedTouches[0];
+      if (!t) return;
+      const dx = t.clientX - touchSwipe.x;
+      const dy = t.clientY - touchSwipe.y;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5 || performance.now() - touchSwipe.t > 800) return;
+      const s = settingsRef.current;
+      if (!s) return;
+      skipIntro();
+      closeFocus();
+      interactedAt = performance.now();
+      step(metrics(s), dx < 0 ? 1 : -1);
+      mode = 'spring';
+      start();
+    };
+    container.addEventListener('touchstart', onTouchStart, { passive: true });
+    container.addEventListener('touchend', onTouchEnd, { passive: true });
     container.addEventListener('pointerdown', onPointerDown);
     container.addEventListener('pointermove', onPointerMove);
     container.addEventListener('pointerup', onPointerUp);
@@ -1233,6 +1261,8 @@ const FlexCarousel = ({
       container.removeEventListener('pointerleave', onPointerLeave);
       container.removeEventListener('pointercancel', onPointerCancel);
       container.removeEventListener('wheel', onWheel);
+      container.removeEventListener('touchstart', onTouchStart);
+      container.removeEventListener('touchend', onTouchEnd);
       container.removeEventListener('keydown', onKeyDown);
       container.removeEventListener('focus', onFocus);
       container.removeEventListener('blur', onBlur);

@@ -140,3 +140,12 @@
     transition: none;
   }
 }
+
+/* Touch screens: let the browser own every pan so page scroll is never swallowed;
+   horizontal swipes are detected from passive touch events in the component. */
+@media (pointer: coarse) {
+  .flex-carousel {
+    touch-action: pan-x pan-y pinch-zoom;
+    overscroll-behavior: auto;
+  }
+}
