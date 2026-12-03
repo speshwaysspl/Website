@@ -34,7 +34,7 @@ export default function RecentWork({ projects, loading, error }: { projects?: Pr
   const [reduce, setReduce] = useState(false);
 
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce), (max-width: 1023px)");
     setReduce(mq.matches);
     const on = () => setReduce(mq.matches);
     mq.addEventListener("change", on);
@@ -99,7 +99,7 @@ export default function RecentWork({ projects, loading, error }: { projects?: Pr
     );
   }
 
-  // Reduced motion: a calm, static grid.
+  // Reduced motion or phones/tablets (pinned layout does not fit): a static grid.
   if (reduce) {
     return (
       <section aria-labelledby="work-title" className="py-16 lg:py-24">
@@ -111,9 +111,11 @@ export default function RecentWork({ projects, loading, error }: { projects?: Pr
               return (
                 <li key={p._id}>
                   <Link to={`/projects/${p.slug || p._id}`} className="block">
-                    <img src={getOptimizedImageUrl(p.image?.url)} alt="" className="aspect-square w-full rounded-full object-cover" />
-                    <h3 className="mt-4 text-xl font-semibold">{name}</h3>
-                    {sub && <p className="text-[15px] text-[hsl(var(--ink-soft))]">{sub}</p>}
+                    <img src={getOptimizedImageUrl(p.image?.url)} alt="" loading="lazy" className="mx-auto aspect-square w-full max-w-[320px] rounded-full border-[6px] border-white object-cover shadow-[0_24px_50px_-25px_rgba(0,0,0,0.45)]" />
+                    <h3 className="mt-5 text-xl font-extrabold">{name}</h3>
+                    {sub && <p className="mt-1 text-[15px] text-[hsl(var(--ink-soft))]">{sub}</p>}
+                    <p className="mt-2 text-sm text-[hsl(var(--ink-soft))]">{[p.category, (p.technologies || []).slice(0, 3).join(", ")].filter(Boolean).join(" · ")}</p>
+                    <span className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 font-semibold">View case study <ArrowUpRight className="h-4 w-4" /></span>
                   </Link>
                 </li>
               );
