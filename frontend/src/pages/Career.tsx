@@ -5,7 +5,6 @@ import { ArrowRight, MapPin, Wallet, HeartPulse, CalendarDays, GraduationCap, La
 import api from "@/lib/api";
 import { SEO_KEYWORDS } from "@/lib/seo-utils";
 import InternalLinks from "@/components/InternalLinks";
-import SenderCheck from "@/components/loom/SenderCheck";
 import { LoomPage, PageHero, Section, Skeleton, StateMessage, btn, CardGrid, InfoCard } from "@/components/loom/Page";
 
 const benefits = [
@@ -93,25 +92,6 @@ const Career = () => {
           </StateMessage>
         )}
       </Section>
-
-      {/* Fraud band */}
-      <section className="loom-sky relative mx-3 rounded-[10px]" aria-labelledby="fraud-title">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:py-20">
-          <div className="lg:col-span-6">
-            <h2 id="fraud-title" className="text-[clamp(1.75rem,2.6vw,2.5rem)] font-extrabold leading-[1.04]">We never charge candidates. Ever.</h2>
-            <p className="mt-4 max-w-[34rem] text-lg text-[hsl(var(--ink-soft))]">
-              No registration fees, background-check deposits, training charges or hardware fees, at any stage. An offer that asks for money
-              in Speshway's name is a scam.
-            </p>
-          </div>
-          <div className="lg:col-span-6 lg:self-end">
-            <SenderCheck light />
-            <Link to="/fraud-notice" className="mt-2 inline-flex items-center gap-1.5 text-[15px] font-semibold underline decoration-2 underline-offset-4">
-              Full fraud notice <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </div>
-      </section>
 
       <Section title="Benefits" intro="What working at Speshway includes.">
         <CardGrid cols={3}>
