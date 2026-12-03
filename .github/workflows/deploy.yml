@@ -66,10 +66,10 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           command_timeout: 20m
+          # The app and pm2 run as root (repo in /root/...), so deploy through sudo.
           script: |
             set -e
-            cd "${{ secrets.EC2_APP_DIR }}"
-            bash ./deploy.sh
+            sudo -i bash -lc 'cd "${{ secrets.EC2_APP_DIR }}" && bash ./deploy.sh'
 
       - name: Smoke test
         run: |
