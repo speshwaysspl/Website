@@ -16,6 +16,17 @@
 
 set -euo pipefail
 
+# Non-interactive shells (GitHub Actions over SSH) don't load nvm, so load it here.
+export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+if [ -s "$NVM_DIR/nvm.sh" ]; then
+  # shellcheck disable=SC1091
+  . "$NVM_DIR/nvm.sh"
+fi
+for d in /usr/local/bin /usr/bin "$HOME/.local/bin"; do case ":$PATH:" in *":$d:"*) ;; *) PATH="$PATH:$d";; esac; done
+export PATH
+command -v npm >/dev/null || { echo "npm not found on PATH ($PATH)"; exit 1; }
+echo "==> Using node $(node -v), npm $(npm -v)"
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$REPO_ROOT"
 
@@ -35,7 +46,14 @@ echo "==> Prerendering per-route meta (title/description/canonical)"
 npm run prerender
 
 echo "==> Restarting backend (pm2)"
-pm2 restart speshway-backend --update-env || pm2 start index.js --name speshway-backend
+if pm2 describe speshway-backend >/dev/null 2>&1; then
+  pm2 restart speshway-backend --update-env
+else
+  # Process has a different name on this server: restart what is already running
+  # instead of starting a second copy on the same port.
+  pm2 restart all --update-env
+fi
+pm2 save >/dev/null 2>&1 || true
 
 echo "==> Done. Verify with:"
 echo "    curl -s https://speshway.com/projects | grep -o '<title>[^<]*</title>'"
