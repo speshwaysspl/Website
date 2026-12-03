@@ -46,6 +46,8 @@ jobs:
 
       - name: Build frontend
         working-directory: frontend
+        env:
+          VITE_API_URL: https://webs.speshwayhrms.com/api
         run: npm run build
 
       - name: Save built frontend
