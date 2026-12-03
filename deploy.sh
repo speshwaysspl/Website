@@ -33,10 +33,23 @@ cd "$REPO_ROOT"
 echo "==> Pulling latest code"
 git pull
 
-echo "==> Installing + building frontend"
-cd "$REPO_ROOT/frontend"
-npm install
-npm run build
+if [ -n "${DIST_TGZ:-}" ] && [ -f "$DIST_TGZ" ]; then
+  # CI already built the frontend (this server is too small for a Vite build).
+  echo "==> Installing prebuilt frontend from $DIST_TGZ"
+  rm -rf "$REPO_ROOT/frontend/dist.new"
+  mkdir -p "$REPO_ROOT/frontend/dist.new"
+  tar -xzf "$DIST_TGZ" -C "$REPO_ROOT/frontend/dist.new"
+  test -f "$REPO_ROOT/frontend/dist.new/index.html" || { echo "Prebuilt dist has no index.html"; exit 1; }
+  rm -rf "$REPO_ROOT/frontend/dist.old"
+  [ -d "$REPO_ROOT/frontend/dist" ] && mv "$REPO_ROOT/frontend/dist" "$REPO_ROOT/frontend/dist.old"
+  mv "$REPO_ROOT/frontend/dist.new" "$REPO_ROOT/frontend/dist"
+  rm -rf "$REPO_ROOT/frontend/dist.old" "$(dirname "$DIST_TGZ")"
+else
+  echo "==> Installing + building frontend (local build)"
+  cd "$REPO_ROOT/frontend"
+  npm install
+  npm run build
+fi
 
 echo "==> Installing backend deps"
 cd "$REPO_ROOT/backend"

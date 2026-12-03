@@ -1,7 +1,9 @@
 # Auto-deploy speshway.com to EC2 on every push to main.
 #
-# 1. "build" checks that the frontend compiles, so a broken commit never reaches the server.
-# 2. "deploy" SSHes into EC2 and runs ./deploy.sh (git pull → build → prerender → pm2 restart).
+# 1. "build" type-checks and builds the frontend on GitHub (the EC2 box is too small to run
+#    a production Vite build: it gets OOM-killed), then saves dist/ as an artifact.
+# 2. "deploy" uploads that dist/ to the server and runs ./deploy.sh with DIST_TGZ set, so the
+#    server only does git pull → install backend deps → install dist → prerender → pm2 restart.
 #
 # Required repository secrets (GitHub → Settings → Secrets and variables → Actions):
 #   EC2_HOST      Public IP or hostname of the server
@@ -46,6 +48,13 @@ jobs:
         working-directory: frontend
         run: npm run build
 
+      - name: Save built frontend
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 3
+
       - name: Check backend loads
         working-directory: backend
         run: |
@@ -59,6 +68,24 @@ jobs:
     timeout-minutes: 20
     environment: production
     steps:
+      - name: Download built frontend
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist
+
+      - name: Pack build
+        run: tar -czf dist.tgz -C dist .
+
+      - name: Upload build to the server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: dist.tgz
+          target: /tmp/speshway-deploy
+
       - name: Run deploy.sh on the server
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -69,7 +96,7 @@ jobs:
           # The app and pm2 run as root (repo in /root/...), so deploy through sudo.
           script: |
             set -e
-            sudo -i bash -lc 'cd "${{ secrets.EC2_APP_DIR }}" && bash ./deploy.sh'
+            sudo -i bash -lc 'cd "${{ secrets.EC2_APP_DIR }}" && git pull --ff-only && DIST_TGZ=/tmp/speshway-deploy/dist.tgz bash ./deploy.sh'
 
       - name: Smoke test
         run: |
