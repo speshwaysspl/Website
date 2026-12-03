@@ -112,22 +112,29 @@ export function LatestPosts() {
           <h2 id="posts-title" className={H2}>Latest from our blog</h2>
           <Link to="/blog" className="inline-flex min-h-[44px] items-center gap-2 font-semibold text-[hsl(var(--indigo))] hover:underline">All articles <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
         </div>
-        <motion.div {...rise(reduce)} className="-mx-4 mt-10 flex snap-x snap-mandatory scroll-pl-4 gap-4 overflow-x-auto px-4 sm:scroll-pl-6 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
+        <motion.div {...rise(reduce)} className="-mx-4 mt-10 flex snap-x snap-mandatory scroll-pl-4 gap-4 overflow-x-auto px-4 pb-6 pt-1 sm:scroll-pl-6 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
           {isLoading
-            ? [0, 1, 2].map((k) => <div key={k} className="h-80 w-[78vw] max-w-[320px] shrink-0 md:w-auto md:max-w-none animate-pulse rounded-2xl bg-[hsl(var(--sky-soft))]" />)
-            : data.map((p) => (
-                <article key={p._id} className="flex w-[78vw] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none">
-                  <Link to={`/blog/${p.slug || p._id}`} className="group flex w-full flex-col">
-                    <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-[hsl(var(--sky-soft))]">
-                      {p.image?.url && <img src={getOptimizedImageUrl(p.image.url)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />}
-                    </div>
-                    <p className="mt-4 text-sm text-[hsl(var(--ink-soft))]">
-                      {[p.category, p.date && new Date(p.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })].filter(Boolean).join(" · ")}
-                    </p>
-                    <h3 className="mt-1.5 line-clamp-2 min-h-[3.5rem] text-lg font-bold group-hover:underline">{p.title}</h3>
-                  </Link>
-                </article>
-              ))}
+            ? [0, 1, 2].map((k) => <div key={k} className="h-80 w-[82vw] max-w-[340px] shrink-0 md:w-auto md:max-w-none animate-pulse rounded-2xl bg-[hsl(var(--sky-soft))]" />)
+            : data.map((p) => {
+                const date = p.date && new Date(p.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+                return (
+                  <article key={p._id} className="flex w-[82vw] max-w-[340px] shrink-0 snap-start md:w-auto md:max-w-none">
+                    <Link to={`/blog/${p.slug || p._id}`} className="group flex w-full flex-col rounded-[24px] border border-[hsl(var(--thread))] bg-white p-2 shadow-[0_18px_40px_-30px_rgba(0,0,0,0.35)] transition-shadow duration-300 hover:shadow-[0_24px_50px_-28px_rgba(0,0,0,0.4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--indigo))]">
+                      <div className="relative aspect-[16/10] overflow-hidden rounded-[18px] bg-[hsl(var(--sky-soft))]">
+                        {p.image?.url && <img src={getOptimizedImageUrl(p.image.url)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />}
+                        {p.category && <span className="absolute left-3 top-3 max-w-[80%] truncate rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-[hsl(var(--ink))]">{p.category}</span>}
+                      </div>
+                      <div className="flex flex-1 flex-col px-3 pb-3 pt-4">
+                        {date && <p className="tabular text-sm text-[hsl(var(--ink-soft))]">{date}</p>}
+                        <h3 className="mt-1.5 line-clamp-2 min-h-[2lh] text-lg font-bold leading-snug">{p.title}</h3>
+                        <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-[15px] font-semibold text-[hsl(var(--indigo))]">
+                          Read article <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+                        </span>
+                      </div>
+                    </Link>
+                  </article>
+                );
+              })}
         </motion.div>
       </div>
     </section>
