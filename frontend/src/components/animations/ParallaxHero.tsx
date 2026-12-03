@@ -34,7 +34,6 @@ export const ParallaxHero = ({ children, backgroundImage, className }: ParallaxH
               width="1920"
               height="1080"
               className="w-full h-full object-cover object-center"
-              // @ts-expect-error fetchPriority is not included in TS img element props
               fetchPriority="high"
               loading="eager"
             />
