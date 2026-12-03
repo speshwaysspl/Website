@@ -112,23 +112,23 @@ export function LatestPosts() {
           <h2 id="posts-title" className={H2}>Latest from our blog</h2>
           <Link to="/blog" className="inline-flex min-h-[44px] items-center gap-2 font-semibold text-[hsl(var(--indigo))] hover:underline">All articles <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
         </div>
-        <div className="-mx-4 mt-10 flex snap-x snap-mandatory scroll-pl-4 gap-4 overflow-x-auto px-4 sm:scroll-pl-6 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
+        <motion.div {...rise(reduce)} className="-mx-4 mt-10 flex snap-x snap-mandatory scroll-pl-4 gap-4 overflow-x-auto px-4 sm:scroll-pl-6 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
           {isLoading
             ? [0, 1, 2].map((k) => <div key={k} className="h-80 w-[78vw] max-w-[320px] shrink-0 md:w-auto md:max-w-none animate-pulse rounded-2xl bg-[hsl(var(--sky-soft))]" />)
-            : data.map((p, k) => (
-                <motion.article key={p._id} {...rise(reduce, k)} className="w-[78vw] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none">
-                  <Link to={`/blog/${p.slug || p._id}`} className="group block">
-                    <div className="overflow-hidden rounded-2xl bg-[hsl(var(--sky-soft))]">
-                      {p.image?.url && <img src={getOptimizedImageUrl(p.image.url)} alt="" loading="lazy" className="aspect-[16/10] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />}
+            : data.map((p) => (
+                <article key={p._id} className="flex w-[78vw] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none">
+                  <Link to={`/blog/${p.slug || p._id}`} className="group flex w-full flex-col">
+                    <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-[hsl(var(--sky-soft))]">
+                      {p.image?.url && <img src={getOptimizedImageUrl(p.image.url)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />}
                     </div>
                     <p className="mt-4 text-sm text-[hsl(var(--ink-soft))]">
                       {[p.category, p.date && new Date(p.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })].filter(Boolean).join(" · ")}
                     </p>
-                    <h3 className="mt-1.5 line-clamp-2 text-lg font-bold group-hover:underline">{p.title}</h3>
+                    <h3 className="mt-1.5 line-clamp-2 min-h-[3.5rem] text-lg font-bold group-hover:underline">{p.title}</h3>
                   </Link>
-                </motion.article>
+                </article>
               ))}
-        </div>
+        </motion.div>
       </div>
     </section>
   );
