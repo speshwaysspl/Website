@@ -1,3 +1,4 @@
+const { layout } = require('../utils/emailTemplate');
 const User = require('../models/User');
 const jwt = require('jsonwebtoken');
 const sendEmail = require('../utils/email');
@@ -110,15 +111,15 @@ const requestPasswordResetOtp = async (req, res) => {
     user.resetOtp = otp;
     user.resetOtpExpires = new Date(Date.now() + 10 * 60 * 1000);
     await user.save();
-    const html = `
-      <div style="font-family:Arial,sans-serif;padding:16px">
-        <h2 style="margin:0 0 8px">Password Reset OTP</h2>
-        <p>Use the code below to reset your password. It expires in 10 minutes.</p>
-        <div style="font-size:24px;font-weight:bold;letter-spacing:2px;padding:12px 16px;border:1px solid #ddd;border-radius:8px;display:inline-block">${otp}</div>
-        <p style="margin-top:12px">If you did not request this, you can ignore this email.</p>
-      </div>`;
+    const html = layout({
+      preheader: `Your Speshway admin verification code is ${otp}`,
+      title: 'Your password reset code',
+      intro: 'Use this code to reset your Speshway admin password. It expires in 10 minutes.',
+      body: `<div style="margin:8px 0 24px;padding:20px;text-align:center;background:#eef7fc;border-radius:14px;font:700 34px/1 'Courier New',monospace;letter-spacing:10px;color:#010110;">${otp}</div>`,
+      note: "If you didn't request this, you can safely ignore this email. Your password won't change.",
+    });
     try {
-      await sendEmail({ to: email, subject: 'Your OTP Code', html });
+      await sendEmail({ to: email, subject: 'Your Speshway password reset code', html });
     } catch (e) {
       return res.status(500).json({ message: 'Failed to send email' });
     }

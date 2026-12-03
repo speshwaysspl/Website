@@ -1,417 +1,336 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import api from "@/lib/api";
-import Footer from "@/components/Footer";
-import { Button } from "@/components/ui/button";
-import { getOptimizedImageUrl } from "@/lib/utils";
 import { Helmet } from "react-helmet-async";
-import { motion, useScroll, useTransform, useSpring } from "framer-motion";
-import { useRef, useEffect, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
-import {
-  ArrowLeft,
-  ExternalLink,
-  Compass,
-  ListChecks,
-  LayoutGrid,
-  Cpu,
-  Images,
-} from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ExternalLink, Loader2, Layers, ListChecks, Monitor, Smartphone } from "lucide-react";
+import api from "@/lib/api";
+import { getOptimizedImageUrl } from "@/lib/utils";
 import { getTechIcon } from "@/lib/tech-icons";
 import { getFeatureIcon } from "@/lib/feature-icons";
-import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext, type CarouselApi } from "@/components/ui/carousel";
+import StoreBadges from "@/components/loom/StoreBadges";
+import ProjectGallery from "@/components/loom/ProjectGallery";
+import { LoomPage, Skeleton, btn, field } from "@/components/loom/Page";
 
-gsap.registerPlugin(ScrollTrigger, useGSAP);
+const ease = [0.16, 1, 0.3, 1] as const;
+
+/** "VEXA – Premium Men's Streetwear" → name + subtitle; drops stray CMS suffixes. */
+function splitTitle(raw: string) {
+  const t = (raw || "").replace(/\s*Project Description\s*$/i, "").trim();
+  const m = t.match(/^(.+?)\s*[–—-]\s*(.+)$/);
+  return m ? { name: m[1].trim(), sub: m[2].trim() } : { name: t, sub: "" };
+}
+const firstSentence = (s = "") => (s.match(/^.*?[.!?](\s|$)/)?.[0] || s).trim();
+const h2 = "text-[clamp(1.5rem,2.2vw,2rem)] font-extrabold";
+
+function Reveal({ children, className = "", delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div className={className} initial={reduce ? false : { opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-10% 0px" }} transition={{ duration: 0.6, delay, ease }}>
+      {children}
+    </motion.div>
+  );
+}
+
+/** Lead form: posts to the real contact endpoint, tagged with the project. */
+function SimilarProjectForm({ projectName }: { projectName: string }) {
+  const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [error, setError] = useState("");
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setState("sending");
+    setError("");
+    try {
+      await api.post("/contact/submit", { ...form, subject: `Project like ${projectName}`, message: form.message || `I'd like something similar to ${projectName}.`, type: "contact" });
+      setState("sent");
+    } catch (err: any) {
+      setError(err?.response?.data?.message || "That didn't send. Please try again, or call +91 91000 06020.");
+      setState("error");
+    }
+  };
+
+  if (state === "sent") {
+    return (
+      <div role="status" className="py-4">
+        <Check className="h-7 w-7 text-[hsl(var(--indigo))]" aria-hidden="true" />
+        <p className="mt-2 text-lg font-bold">Thanks, we'll be in touch.</p>
+        <p className="mt-1 text-[15px] text-[hsl(var(--ink-soft))]">Our team will reply from an @speshway.com address.</p>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="grid gap-3">
+      <label className="grid gap-1 text-sm font-medium">Name<input required autoComplete="name" value={form.name} onChange={set("name")} className={field} /></label>
+      <label className="grid gap-1 text-sm font-medium">Work email<input required type="email" autoComplete="email" value={form.email} onChange={set("email")} className={field} /></label>
+      <label className="grid gap-1 text-sm font-medium">Phone<input type="tel" autoComplete="tel" value={form.phone} onChange={set("phone")} placeholder="Optional" className={field} /></label>
+      <label className="grid gap-1 text-sm font-medium">What would you change?<textarea rows={2} value={form.message} onChange={set("message")} placeholder="Optional" className={`${field} h-auto py-2.5`} /></label>
+      {state === "error" && <p role="alert" className="text-sm font-medium text-[hsl(var(--destructive))]">{error}</p>}
+      <button type="submit" disabled={state === "sending"} className={`${btn.primary} mt-1 w-full`}>
+        {state === "sending" ? <><Loader2 className="h-4 w-4 animate-spin" /> Sending…</> : <>Get a free estimate <ArrowRight className="h-4 w-4" /></>}
+      </button>
+      <p className="text-center text-xs text-[hsl(var(--ink-soft))]">Free first consultation. No obligation.</p>
+    </form>
+  );
+}
 
 const ProjectDetails = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const [screenApi, setScreenApi] = useState<CarouselApi>();
-  const [screenIndex, setScreenIndex] = useState(0);
-
   useEffect(() => {
-    if (!screenApi) return;
-    setScreenIndex(screenApi.selectedScrollSnap());
-    const onSelect = () => setScreenIndex(screenApi.selectedScrollSnap());
-    screenApi.on("select", onSelect);
-    return () => {
-      screenApi.off("select", onSelect);
-    };
-  }, [screenApi]);
-
-  // Scroll to top on load
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" as any });
+    window.scrollTo({ top: 0 });
   }, [id]);
 
-  // Deliberately no fallback-content lookup here: this used to match ids
-  // like "default-1".."default-4" against a hardcoded demo-project object
-  // and render it as if real, which meant fabricated case-study content
-  // was publicly reachable and indexable. A genuinely unknown id should
-  // show a real error/noindex state instead (see the `error` branch below).
+  // No demo fallback on purpose: an unknown id shows a noindex error state.
   const { data: project, isLoading, error } = useQuery({
-    queryKey: ['portfolio', id],
-    queryFn: () => api.get(`/portfolios/${id}`).then(res => res.data),
+    queryKey: ["portfolio", id],
+    queryFn: () => api.get(`/portfolios/${id}`).then((res) => res.data),
     enabled: !!id,
   });
+  const { data: all } = useQuery({
+    queryKey: ["portfolios"],
+    queryFn: () => api.get("/portfolios").then((res) => (Array.isArray(res.data) ? res.data : res.data?.data || [])),
+  });
 
-  // If this page was reached via a legacy /projects/<id> link but the
-  // project now has a canonical slug, swap the URL without a full reload
-  // (the server also 301s direct hits on the old URL — see backend/index.js).
+  // Legacy /projects/<id> links swap to the canonical slug (server also 301s).
   useEffect(() => {
-    if (project?.slug && id && project.slug !== id) {
-      navigate(`/projects/${project.slug}`, { replace: true });
-    }
+    if (project?.slug && id && project.slug !== id) navigate(`/projects/${project.slug}`, { replace: true });
   }, [project?.slug, id, navigate]);
-
-  // Parallax Hero Banner Scroll
-  const bannerRef = useRef<HTMLDivElement>(null);
-  const pageRef = useRef<HTMLDivElement>(null);
-  const { scrollY } = useScroll();
-  const physicsScrollY = useSpring(scrollY, { stiffness: 80, damping: 25, restDelta: 0.001 });
-
-  const bannerY = useTransform(physicsScrollY, [0, 600], [0, 180]);
-  const bannerOpacity = useTransform(physicsScrollY, [0, 400], [1, 0.2]);
-  const bannerScale = useTransform(physicsScrollY, [0, 600], [1, 1.15]);
-
-  // GSAP scroll-driven reveals for the redesigned sections
-  useGSAP(() => {
-    if (!project) return;
-
-    const fadeUpSections = gsap.utils.toArray<HTMLElement>("[data-reveal-section]");
-    fadeUpSections.forEach((section) => {
-      gsap.from(section, {
-        opacity: 0,
-        y: 50,
-        duration: 0.9,
-        ease: "power3.out",
-        scrollTrigger: {
-          trigger: section,
-          start: "top 82%",
-          toggleActions: "play none none reverse",
-        },
-      });
-    });
-
-    ScrollTrigger.batch("[data-reveal-item]", {
-      start: "top 90%",
-      onEnter: (batch) =>
-        gsap.to(batch, {
-          opacity: 1,
-          y: 0,
-          stagger: 0.1,
-          duration: 0.7,
-          ease: "power3.out",
-          overwrite: true,
-        }),
-      onLeaveBack: (batch) =>
-        gsap.set(batch, { opacity: 0, y: 30, overwrite: true }),
-    });
-    gsap.set("[data-reveal-item]", { opacity: 0, y: 30 });
-
-    const stepLine = document.querySelector("[data-step-line]");
-    if (stepLine) {
-      gsap.fromTo(
-        stepLine,
-        { scaleX: 0 },
-        {
-          scaleX: 1,
-          transformOrigin: "left center",
-          ease: "none",
-          scrollTrigger: {
-            trigger: "[data-step-container]",
-            start: "top 75%",
-            end: "bottom 60%",
-            scrub: 1,
-          },
-        }
-      );
-    }
-
-    ScrollTrigger.refresh();
-  }, { dependencies: [project?._id], scope: pageRef });
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#030712] flex flex-col justify-between">
-        <div className="flex-grow flex items-center justify-center py-32">
-          <div className="text-center space-y-4">
-            <div className="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-indigo-400 font-extrabold text-sm uppercase tracking-widest animate-pulse">Loading Case Study...</p>
-          </div>
+      <LoomPage>
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6" aria-busy="true" aria-label="Loading case study">
+          <Skeleton className="h-12 w-2/3 rounded-xl" />
+          <Skeleton className="mt-6 h-5 w-1/2 rounded-lg" />
+          <Skeleton className="mt-10 aspect-[16/8] w-full rounded-2xl" />
         </div>
-        <Footer />
-      </div>
+      </LoomPage>
     );
   }
 
-  if (error && !project) {
+  if (error || !project) {
     return (
-      <div className="min-h-screen bg-[#030712] flex flex-col justify-between">
+      <LoomPage>
         <Helmet>
           <title>Project Not Found | Speshway Solutions</title>
           <meta name="robots" content="noindex, nofollow" />
           <link rel="canonical" href="https://speshway.com/projects" />
         </Helmet>
-        <div className="flex-grow flex items-center justify-center py-32">
-          <div className="text-center max-w-md p-8 rounded-3xl border border-red-500/20 bg-red-500/5 backdrop-blur-md">
-            <p className="text-red-400 font-bold mb-4">Error loading project. It may have been deleted or the link is invalid.</p>
-            <Button onClick={() => navigate("/projects")} className="bg-indigo-500 hover:bg-indigo-600 text-white">Back to Projects</Button>
-          </div>
+        <div className="mx-auto max-w-3xl px-4 py-24 text-center sm:px-6">
+          <h1 className="text-[clamp(2rem,3.6vw,3.25rem)] font-extrabold">This project isn't available.</h1>
+          <p className="mt-4 text-lg text-[hsl(var(--ink-soft))]">It may have been removed, or the link is wrong.</p>
+          <Link to="/projects" className={`${btn.primary} mt-8`}>See all projects</Link>
         </div>
-        <Footer />
-      </div>
+      </LoomPage>
     );
   }
 
-  const projectImage = project?.image?.url || "https://images.unsplash.com/photo-1618761714954-0b8cd0026356?auto=format&fit=crop&q=80&w=800";
+  const { name, sub } = splitTitle(project.title);
+  const tagline = sub || project.category;
+  const summary = firstSentence(project.description);
+  const steps: any[] = Array.isArray(project.howItWorks) ? project.howItWorks : [];
+  const features: any[] = Array.isArray(project.appFeatures) ? project.appFeatures : [];
+  const tech: string[] = Array.isArray(project.technologies) ? project.technologies : [];
+  const shots: any[] = Array.isArray(project.screenshots) ? project.screenshots : [];
+  const isWebsite = project.projectType !== "app";
+  const gallery: string[] = [project.image?.url, ...shots.map((x) => x?.url)].filter(Boolean);
+  const related = (all || []).filter((p: any) => p._id !== project._id && p.image?.url).slice(0, 3);
+
+  const facts = [
+    { Icon: isWebsite ? Monitor : Smartphone, label: "Platform", value: project.category || (isWebsite ? "Website" : "Mobile app") },
+    features.length > 0 && { Icon: ListChecks, label: "Key features", value: `${features.length} modules` },
+    tech.length > 0 && { Icon: Layers, label: "Tech stack", value: tech.slice(0, 3).join(", ") },
+  ].filter(Boolean) as { Icon: any; label: string; value: string }[];
+
 
   return (
-    <div ref={pageRef} className="min-h-screen bg-[#030712] text-foreground selection:bg-indigo-500/30 overflow-hidden relative">
+    <LoomPage>
       <Helmet>
-        <title>{project?.title} | Speshway Solutions Portfolio</title>
-        <meta name="description" content={project?.description} />
-        <link rel="canonical" href={`https://speshway.com/projects/${project?.slug || id}`} />
+        <title>{project.title} | Speshway Solutions Portfolio</title>
+        <meta name="description" content={project.description} />
+        <link rel="canonical" href={`https://speshway.com/projects/${project.slug || id}`} />
       </Helmet>
 
-      {/* Floating Action Header Bar */}
-      <div className="absolute top-10 left-4 sm:left-10 z-40">
-        <button
-          onClick={() => navigate("/projects")}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gray-950/80 border border-white/10 hover:border-indigo-500/30 text-xs font-bold text-gray-300 hover:text-indigo-400 backdrop-blur-xl transition-all shadow-2xl group hover:-translate-y-0.5"
-        >
-          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-          Back to projects
-        </button>
-      </div>
+      {/* Header: what it is, key facts, the two actions, and the cover */}
+      <section className="mx-3 overflow-hidden rounded-[10px] bg-[url(/originkit/hero-01/mesh-gradient.png)] bg-cover bg-center text-[#010110]">
+        <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:pt-10">
+          <Link to="/projects" className="inline-flex min-h-[44px] items-center gap-2 text-[15px] text-[#45545e] hover:text-[#010110]">
+            <ArrowLeft className="h-4 w-4" /> All projects
+          </Link>
+          <div className="mt-4 grid gap-8 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-8">
+              <p className="text-[15px] font-medium text-[hsl(var(--indigo))]">Case study</p>
+              <h1 className={`mt-2 text-[clamp(2rem,3.6vw,3.25rem)] font-extrabold leading-[1.04] ${project.hideTitle ? "sr-only" : ""}`}>{name}</h1>
+              {tagline && <p className="mt-2 text-xl text-[#45545e]">{tagline}</p>}
+              {summary && <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[#45545e]">{summary}</p>}
+            </div>
+            <div className="flex flex-wrap gap-3 lg:col-span-4 lg:justify-end">
+              <a href="#start" className={btn.primary}>Start a similar project <ArrowRight className="h-4 w-4" /></a>
+            </div>
+          </div>
 
-      {/* ===================== 1. HEADER — full-width hero banner, centered ===================== */}
-      <section className="relative h-screen w-full overflow-hidden flex items-center justify-center text-center" ref={bannerRef}>
-        <motion.div
-          style={{ y: bannerY, opacity: bannerOpacity, scale: bannerScale }}
-          className="absolute inset-0 z-0 origin-bottom"
-        >
-          <img
-            src={getOptimizedImageUrl(projectImage)}
-            alt={project?.title}
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#030712]/60 via-[#030712]/70 to-[#030712] z-10" />
-        </motion.div>
+          {facts.length > 0 && (
+            <dl className="mt-8 grid gap-3 sm:grid-cols-3">
+              {facts.map(({ Icon, label, value }) => (
+                <div key={label} className="flex min-w-0 items-center gap-3 rounded-2xl bg-white/70 p-4">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[hsl(var(--sky-soft))] text-[hsl(var(--indigo))]"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                  <div className="min-w-0">
+                    <dt className="text-xs font-medium text-[#45545e]">{label}</dt>
+                    <dd className="text-[15px] font-semibold leading-snug [overflow-wrap:anywhere] sm:truncate">{value}</dd>
+                  </div>
+                </div>
+              ))}
+            </dl>
+          )}
 
-        <div className="container mx-auto px-4 sm:px-8 max-w-4xl relative z-20">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-            className="flex flex-col items-center space-y-6"
-          >
-            {!project?.hideTitle && (
-              <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-white leading-tight tracking-tighter">
-                {project?.title}
-              </h1>
-            )}
-          </motion.div>
+          {(project.playStoreUrl || project.appStoreUrl || project.demoUrl) && (
+            <div className="mt-6 flex flex-col gap-4 rounded-2xl bg-white/80 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-lg font-bold">{project.playStoreUrl || project.appStoreUrl ? "Live on the app stores" : "Try it yourself"}</p>
+                <p className="text-[15px] text-[#45545e]">{project.playStoreUrl || project.appStoreUrl ? "Real users download and use this app today." : "Open the working product in your browser."}</p>
+              </div>
+              <StoreBadges playStoreUrl={project.playStoreUrl} appStoreUrl={project.appStoreUrl} demoUrl={project.demoUrl} />
+            </div>
+          )}
+
+          <ProjectGallery images={gallery} name={name} url={project.demoUrl} />
         </div>
       </section>
 
-      {/* ===================== 2. ABOUT — centered band ===================== */}
-      <section className="py-20 md:py-24 relative z-10 border-b border-white/5 bg-white/[0.015]" data-reveal-section>
-        <div className="container mx-auto px-4 sm:px-8 max-w-4xl text-center space-y-6">
-          <h2 className="text-xs font-black uppercase tracking-[0.2em] text-indigo-400 flex items-center justify-center gap-2">
-            <Compass className="w-4 h-4 text-indigo-400" />
-            About {project?.title}
-          </h2>
-          <div className="h-0.5 w-16 mx-auto bg-gradient-to-r from-indigo-500 to-teal-400" />
-          <p className="text-gray-300 text-base sm:text-lg leading-relaxed font-medium">
-            {project?.description}
-          </p>
-          {project?.demoUrl && (
-            <Button
-              className="bg-indigo-500 hover:bg-indigo-600 text-white font-extrabold px-8 py-6 rounded-2xl transition-all shadow-[0_0_30px_rgba(99,102,241,0.35)] hover:-translate-y-0.5"
-              onClick={() => window.open(project.demoUrl, '_blank')}
-            >
-              <ExternalLink size={16} className="mr-2 shrink-0" />
-              View Live Deployment
-            </Button>
+      <div className="mx-auto grid max-w-7xl gap-12 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
+        <div className="space-y-20 lg:col-span-8">
+          <Reveal>
+            <section id="overview" className="scroll-mt-28">
+              <h2 className={h2}>Overview</h2>
+              <p className="mt-4 whitespace-pre-line text-lg leading-[1.75] text-[hsl(var(--ink-soft))]">{project.description}</p>
+            </section>
+          </Reveal>
+
+          {steps.length > 0 && (
+            <section id="how" className="scroll-mt-28">
+              <Reveal>
+                <h2 className={h2}>How it works</h2>
+                <p className="mt-2 text-[hsl(var(--ink-soft))]">The journey a user takes, step by step.</p>
+              </Reveal>
+              <ol className="relative mt-8 space-y-4 before:absolute before:bottom-6 before:left-[39px] before:top-6 before:w-px before:bg-[hsl(var(--thread))]">
+                {steps.map((s, i) => (
+                  <Reveal key={i} delay={i * 0.06}>
+                    <li className="relative flex gap-5 rounded-2xl border border-[hsl(var(--thread))] bg-white p-5">
+                      <span className="tabular relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#111] text-sm font-semibold text-white">{i + 1}</span>
+                      <div>
+                        <h3 className="text-lg font-bold">{s.title}</h3>
+                        {s.description && <p className="mt-1 text-[hsl(var(--ink-soft))]">{s.description}</p>}
+                      </div>
+                    </li>
+                  </Reveal>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {features.length > 0 && (
+            <section id="features" className="scroll-mt-28">
+              <Reveal>
+                <h2 className={h2}>What's included</h2>
+                <p className="mt-2 text-[hsl(var(--ink-soft))]">{features.length} modules delivered in this project.</p>
+              </Reveal>
+              <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+                {features.map((f, i) => {
+                  const Icon = getFeatureIcon(f.icon);
+                  return (
+                    <Reveal key={i} delay={(i % 2) * 0.06}>
+                      <li className="group h-full rounded-2xl border border-[hsl(var(--thread))] bg-white p-5 transition-shadow hover:shadow-[0_18px_40px_-28px_rgba(0,0,0,0.35)]">
+                        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[hsl(var(--sky-soft))] text-[hsl(var(--indigo))] transition-colors group-hover:bg-[hsl(var(--sky))]"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                        <h3 className="mt-4 text-lg font-bold">{f.title}</h3>
+                        {f.description && <p className="mt-1 text-[15px] text-[hsl(var(--ink-soft))]">{f.description}</p>}
+                      </li>
+                    </Reveal>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          {tech.length > 0 && (
+            <section id="tech" className="scroll-mt-28">
+              <Reveal><h2 className={h2}>Technology</h2></Reveal>
+              <ul className="mt-6 flex flex-wrap gap-2">
+                {tech.map((t) => {
+                  const Icon = getTechIcon(t);
+                  return (
+                    <li key={t} className="inline-flex items-center gap-2 rounded-full border border-[hsl(var(--thread))] bg-white py-1.5 pl-1.5 pr-4 text-[15px] font-medium">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[hsl(var(--sky-soft))] text-[hsl(var(--indigo))]"><Icon className="h-3.5 w-3.5" aria-hidden="true" /></span>
+                      {t}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           )}
         </div>
+
+        <aside id="start" className="scroll-mt-28 lg:col-span-4">
+          <div className="rounded-2xl border border-[hsl(var(--thread))] bg-white p-6 shadow-[0_24px_48px_-32px_rgba(0,0,0,0.35)] lg:sticky lg:top-6">
+            <h2 className="text-xl font-extrabold">Want a project like {name}?</h2>
+            <p className="mt-2 text-[15px] text-[hsl(var(--ink-soft))]">Tell us about your business. We'll reply with an approach and an estimate.</p>
+            <div className="mt-5"><SimilarProjectForm projectName={name} /></div>
+            <div className="mt-5 border-t border-[hsl(var(--thread))] pt-4 text-[15px]">
+              Prefer to talk? <a href="tel:+919100006020" className="tabular font-semibold underline underline-offset-4">+91 91000 06020</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {related.length > 0 && (
+        <section aria-labelledby="more-title" className="border-t border-[hsl(var(--thread))] py-16 lg:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h2 id="more-title" className="text-[clamp(1.75rem,2.6vw,2.5rem)] font-extrabold">More of our work</h2>
+              <Link to="/projects" className={btn.outline}>All projects <ArrowRight className="h-4 w-4" /></Link>
+            </div>
+            <ul className="mt-10 grid gap-6 md:grid-cols-3">
+              {related.map((p: any) => {
+                const t = splitTitle(p.title);
+                return (
+                  <li key={p._id}>
+                    <Link to={`/projects/${p.slug || p._id}`} className="group block">
+                      <div className="overflow-hidden rounded-2xl border border-[hsl(var(--thread))] bg-white">
+                        <img src={getOptimizedImageUrl(p.image.url)} alt="" loading="lazy" className="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+                      </div>
+                      <div className="mt-3 flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="text-lg font-bold">{t.name}</h3>
+                          <p className="truncate text-[15px] text-[hsl(var(--ink-soft))]">{t.sub || p.category}</p>
+                        </div>
+                        <ArrowUpRight className="mt-1 h-5 w-5 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      <section className="loom-sky mx-3 mb-6 rounded-[10px]">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-14 sm:px-6 lg:flex-row lg:items-center">
+          <div>
+            <h2 className="text-[clamp(1.75rem,2.6vw,2.5rem)] font-extrabold">Have a similar idea?</h2>
+            <p className="mt-2 text-lg text-[hsl(var(--ink-soft))]">Your first consultation is free.</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <a href="#start" className={btn.primary}>Get a free estimate <ArrowRight className="h-4 w-4" /></a>
+            <a href="tel:+919100006020" className={btn.outline}>Call us</a>
+          </div>
+        </div>
       </section>
-
-      {/* ===================== 3. HOW IT WORKS — centered band ===================== */}
-      {project?.howItWorks && project.howItWorks.length > 0 && (
-        <section className="py-20 md:py-24 relative z-10 border-b border-white/5" data-reveal-section>
-          <div className="container mx-auto px-4 sm:px-8 max-w-6xl">
-            <div className="text-center max-w-2xl mx-auto space-y-3 mb-14">
-              <h2 className="text-xs font-black uppercase tracking-[0.2em] text-indigo-400 flex items-center justify-center gap-2">
-                <ListChecks className="w-4 h-4 text-indigo-400" />
-                How It Works
-              </h2>
-              <div className="h-0.5 w-16 mx-auto bg-gradient-to-r from-indigo-500 to-teal-400" />
-              <p className="text-gray-400 text-sm sm:text-base pt-2">
-                A simple, guided flow from first touchpoint to final outcome.
-              </p>
-            </div>
-
-            <div className="relative" data-step-container>
-              <div className="hidden md:block absolute top-6 left-0 right-0 h-px bg-white/10">
-                <div data-step-line className="h-full bg-gradient-to-r from-indigo-500 to-teal-400" />
-              </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-10 md:gap-6">
-                {project.howItWorks.map((step: any, idx: number) => (
-                  <div key={idx} data-reveal-item className="relative text-center space-y-3">
-                    <div className="w-12 h-12 mx-auto rounded-full bg-indigo-500 text-white font-black flex items-center justify-center text-lg shadow-[0_0_25px_rgba(99,102,241,0.45)] relative z-10">
-                      {idx + 1}
-                    </div>
-                    <h3 className="text-sm sm:text-base font-extrabold text-white">{step.title}</h3>
-                    <p className="text-xs sm:text-sm text-gray-400 leading-relaxed max-w-[220px] mx-auto">{step.description}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ===================== 4. APP FEATURES — centered band ===================== */}
-      {project?.appFeatures && project.appFeatures.length > 0 && (
-        <section className="py-20 md:py-24 relative z-10 border-b border-white/5 bg-white/[0.015]" data-reveal-section>
-          <div className="container mx-auto px-4 sm:px-8 max-w-6xl">
-            <div className="text-center max-w-2xl mx-auto space-y-3 mb-14">
-              <h2 className="text-xs font-black uppercase tracking-[0.2em] text-indigo-400 flex items-center justify-center gap-2">
-                <LayoutGrid className="w-4 h-4 text-indigo-400" />
-                App Features
-              </h2>
-              <div className="h-0.5 w-16 mx-auto bg-gradient-to-r from-indigo-500 to-teal-400" />
-              <p className="text-gray-400 text-sm sm:text-base pt-2">
-                Powerful capabilities engineered for a fast, reliable, and delightful experience.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {project.appFeatures.map((feature: any, idx: number) => {
-                const FeatureIcon = getFeatureIcon(feature.icon);
-                return (
-                  <div
-                    key={idx}
-                    data-reveal-item
-                    className="p-6 rounded-3xl bg-white/[0.02] border border-white/5 hover:border-indigo-500/30 hover:-translate-y-1 transition-all duration-300 text-center flex flex-col items-center gap-3 group"
-                  >
-                    <div className="w-11 h-11 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center group-hover:bg-indigo-500/20 transition-colors">
-                      <FeatureIcon className="w-5 h-5 text-indigo-400" />
-                    </div>
-                    <h3 className="text-sm font-extrabold text-white">{feature.title}</h3>
-                    <p className="text-xs text-gray-400 leading-relaxed">{feature.description}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ===================== 5. TECHNOLOGIES — centered, dark band ===================== */}
-      {project?.technologies && project.technologies.length > 0 && (
-        <section className="py-20 md:py-24 relative z-10 border-b border-white/5 bg-[#030712]" data-reveal-section>
-          <div className="container mx-auto px-4 sm:px-8 max-w-5xl">
-            <div className="text-center max-w-2xl mx-auto space-y-3 mb-14">
-              <h2 className="text-xs font-black uppercase tracking-[0.2em] text-indigo-400 flex items-center justify-center gap-2">
-                <Cpu className="w-4 h-4 text-indigo-400" />
-                Technologies We Use
-              </h2>
-              <div className="h-0.5 w-16 mx-auto bg-gradient-to-r from-indigo-500 to-teal-400" />
-              <p className="text-gray-400 text-sm sm:text-base pt-2">
-                Built using a powerful blend of technologies ensuring speed, reliability, and scalability.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap justify-center gap-4">
-              {project.technologies.map((tech: string, idx: number) => {
-                const TechIcon = getTechIcon(tech);
-                return (
-                  <div
-                    key={idx}
-                    data-reveal-item
-                    className="flex flex-col items-center justify-center gap-3 w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-indigo-500/30 hover:bg-indigo-500/10 hover:-translate-y-1 transition-all duration-300"
-                  >
-                    <TechIcon className="w-7 h-7 text-indigo-400" />
-                    <span className="text-[11px] sm:text-xs text-gray-200 font-bold uppercase tracking-wider text-center px-2">
-                      {tech}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ===================== 6. APP SCREENS — centered gallery ===================== */}
-      {project?.screenshots && project.screenshots.length > 0 && (
-        <section className="py-20 md:py-24 relative z-10 bg-white/[0.015]" data-reveal-section>
-          <div className="container mx-auto px-4 sm:px-8 max-w-6xl">
-            <div className="text-center max-w-2xl mx-auto space-y-3 mb-14">
-              <h2 className="text-xs font-black uppercase tracking-[0.2em] text-indigo-400 flex items-center justify-center gap-2">
-                <Images className="w-4 h-4 text-indigo-400" />
-                App Screens
-              </h2>
-              <div className="h-0.5 w-16 mx-auto bg-gradient-to-r from-indigo-500 to-teal-400" />
-            </div>
-
-            <Carousel
-              setApi={setScreenApi}
-              opts={{ align: "center", loop: project.screenshots.length > 1 }}
-              className={project?.projectType === 'website' ? "w-full" : "w-full max-w-xs sm:max-w-sm mx-auto"}
-            >
-              <CarouselContent>
-                {project.screenshots.map((scr: any, idx: number) => (
-                  <CarouselItem key={idx} data-reveal-item>
-                    <div
-                      className={
-                        project?.projectType === 'website'
-                          ? "aspect-video rounded-2xl overflow-hidden border border-white/10 bg-black/40 backdrop-blur-md shadow-2xl relative group/item flex items-center justify-center"
-                          : "aspect-[9/19] rounded-[2.5rem] overflow-hidden border-4 border-white/10 bg-black/40 backdrop-blur-md shadow-2xl relative group/item flex items-center justify-center"
-                      }
-                    >
-                      <img
-                        src={getOptimizedImageUrl(scr.url)}
-                        alt={`Screenshot ${idx + 1}`}
-                        loading="lazy"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-
-              {project.screenshots.length > 1 && (
-                <>
-                  <div className="flex justify-center gap-3 mt-6">
-                    <CarouselPrevious className="static translate-y-0 bg-white/[0.02] hover:bg-white/[0.06] border-white/10 text-gray-300 hover:text-white" />
-                    <CarouselNext className="static translate-y-0 bg-white/[0.02] hover:bg-white/[0.06] border-white/10 text-gray-300 hover:text-white" />
-                  </div>
-                  <div className="flex justify-center gap-2 mt-4">
-                    {project.screenshots.map((_: any, idx: number) => (
-                      <button
-                        key={idx}
-                        onClick={() => screenApi?.scrollTo(idx)}
-                        aria-label={`Go to screenshot ${idx + 1}`}
-                        className={`h-1.5 rounded-full transition-all ${idx === screenIndex ? 'w-6 bg-indigo-400' : 'w-1.5 bg-white/20 hover:bg-white/40'}`}
-                      />
-                    ))}
-                  </div>
-                </>
-              )}
-            </Carousel>
-          </div>
-        </section>
-      )}
-
-      <Footer />
-    </div>
+    </LoomPage>
   );
 };
 

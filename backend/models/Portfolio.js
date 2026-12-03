@@ -40,6 +40,18 @@ const portfolioSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  videoUrl: {
+    type: String,
+    default: ''
+  },
+  playStoreUrl: {
+    type: String,
+    default: ''
+  },
+  appStoreUrl: {
+    type: String,
+    default: ''
+  },
   features: [{
     type: String,
     trim: true

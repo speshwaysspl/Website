@@ -47,6 +47,9 @@ const createPortfolio = async (req, res) => {
         ? (req.body.status || '').toLowerCase()
         : 'upcoming',
       demoUrl: req.body.demoUrl || '',
+      playStoreUrl: req.body.playStoreUrl || '',
+      videoUrl: req.body.videoUrl || '',
+      appStoreUrl: req.body.appStoreUrl || '',
       hideTitle: req.body.hideTitle === 'true' || req.body.hideTitle === true,
       projectType: ['app', 'website'].includes(req.body.projectType) ? req.body.projectType : 'app',
       technologies: typeof req.body.technologies === 'string'
@@ -116,6 +119,9 @@ const updatePortfolio = async (req, res) => {
       }
     }
     if (typeof req.body.demoUrl !== 'undefined') portfolio.demoUrl = req.body.demoUrl || '';
+    if (typeof req.body.playStoreUrl !== 'undefined') portfolio.playStoreUrl = req.body.playStoreUrl || '';
+    if (typeof req.body.videoUrl !== 'undefined') portfolio.videoUrl = req.body.videoUrl || '';
+    if (typeof req.body.appStoreUrl !== 'undefined') portfolio.appStoreUrl = req.body.appStoreUrl || '';
     if (typeof req.body.hideTitle !== 'undefined') portfolio.hideTitle = req.body.hideTitle === 'true' || req.body.hideTitle === true;
     if (typeof req.body.projectType !== 'undefined' && ['app', 'website'].includes(req.body.projectType)) {
       portfolio.projectType = req.body.projectType;

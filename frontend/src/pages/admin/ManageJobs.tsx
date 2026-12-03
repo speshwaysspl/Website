@@ -16,7 +16,7 @@ import { Helmet } from 'react-helmet-async';
 const ManageJobs = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<any>(null);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{ title: string; description: string; location: string; type: string; experience: string; department: string; status: string; index?: number }>({
     title: '',
     description: '',
     location: '',
@@ -196,7 +196,7 @@ const ManageJobs = () => {
                 <Card key={job._id} className="p-6 border-border bg-card/50">
                   <div className="flex justify-between items-start mb-3">
                     <h3 className="text-xl font-semibold text-foreground">{job.title}</h3>
-                    <span className={`text-xs px-2 py-1 rounded ${job.status === 'open' ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-700'}`}>{job.status}</span>
+                    <span className={`text-xs px-2 py-1 rounded-full ${job.status === 'open' ? 'bg-[hsl(var(--sky))] text-[hsl(var(--indigo))]' : 'bg-muted text-muted-foreground'}`}>{job.status}</span>
                   </div>
                   {typeof job.jobNumber === 'number' && (<p className="text-xs text-muted-foreground mb-1">Job # {job.jobNumber}</p>)}
                   {job.experience && <p className="text-sm text-muted-foreground mb-2">Experience: {job.experience}</p>}

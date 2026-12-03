@@ -2,12 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useEffect } from 'react';
 import api from '@/lib/api';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { ScrollReveal } from '@/components/animations';
 import { Helmet } from 'react-helmet-async';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { LoomPage, Skeleton, StateMessage, btn } from '@/components/loom/Page';
 
 const JobDetails = () => {
   const { id } = useParams();
@@ -30,9 +27,20 @@ const JobDetails = () => {
 
   const canonicalUrl = `https://speshway.com/career/${job?.slug || id || ''}`;
 
+  const facts = job
+    ? [
+        ["Job number", job.jobNumber],
+        ["Category", job.department],
+        ["Location", job.location],
+        ["Experience", job.experience],
+        ["Employment type", job.type ? String(job.type).replace("_", " ").toLowerCase() : undefined],
+        ["Published", job.postedAt ? new Date(job.postedAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : undefined],
+      ].filter(([, v]) => v !== undefined && v !== null && v !== "")
+    : [];
+
   return (
-    <div className="min-h-screen bg-background">
-      <Helmet>
+    <LoomPage>
+            <Helmet>
         <title>{job ? `${job.title} – Careers | Speshway Solutions` : 'Careers | Speshway Solutions'}</title>
         <meta name="description" content={job?.description || 'Open roles at Speshway Solutions.'} />
         <link rel="canonical" href={canonicalUrl} />
@@ -65,84 +73,62 @@ const JobDetails = () => {
           "applicantLocationRequirements": {"@type":"Country","name":"India"}
         })}</script>
       </Helmet>
-      <Navbar />
 
-      <section className="pt-32 pb-16">
-        <div className="container mx-auto px-4">
-          {isLoading ? (
-            <Card className="p-6">Loading...</Card>
-          ) : error ? (
-            <Card className="p-6">Failed to load job</Card>
-          ) : job ? (
-            <ScrollReveal>
-            <Card className="p-8 bg-card/50 border-border">
-              <div className="flex justify-between items-start mb-6">
-                <div>
-                  <h1 className="text-3xl font-bold text-foreground mb-1">{job.title}</h1>
-                  <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
-                    {job.location && <span className="bg-secondary/30 px-2 py-1 rounded">{job.location}</span>}
-                    {job.type && <span className="bg-secondary/30 px-2 py-1 rounded">{String(job.type).replace('_',' ')}</span>}
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className={`text-xs px-2 py-1 rounded ${job.status === 'open' ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-700'}`}>{job.status}</span>
-                  <Link to={`/send-resume?position=${encodeURIComponent(job.title)}`}>
-                    <Button className="bg-primary">Apply Now</Button>
-                  </Link>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div className="lg:col-span-2">
-                    <div className="space-y-4">
-                      <div className="grid grid-cols-[160px_1fr] items-center gap-4">
-                        <div className="font-semibold text-foreground">Job Title:</div>
-                        <div className="text-muted-foreground">{job.title}</div>
-                      </div>
-                      {job.location && (
-                        <div className="grid grid-cols-[160px_1fr] items-center gap-4">
-                          <div className="font-semibold text-foreground">Location:</div>
-                          <div className="text-muted-foreground">{job.location}</div>
-                        </div>
-                      )}
-                      {job.experience && (
-                        <div className="grid grid-cols-[160px_1fr] items-center gap-4">
-                          <div className="font-semibold text-foreground">Experience:</div>
-                          <div className="text-muted-foreground">{job.experience}</div>
-                        </div>
-                      )}
-                    <div>
-                      <h2 className="font-semibold text-foreground">Summary:</h2>
-                      <div className="prose prose-invert max-w-none text-muted-foreground">
-                        <p className="whitespace-pre-wrap">{job.description}</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <Card className="p-6 bg-card border-border">
-                    <h3 className="text-lg font-semibold mb-4">Key job details</h3>
-                    <div className="space-y-3 text-sm">
-                      <div className="flex justify-between"><span className="text-muted-foreground">Job number:</span><span className="font-medium">{job.jobNumber ?? '-'}</span></div>
-                      {job.department && <div className="flex justify-between"><span className="text-muted-foreground">Job category:</span><span className="font-medium">{job.department}</span></div>}
-                      {job.location && <div className="flex justify-between"><span className="text-muted-foreground">Location:</span><span className="font-medium">{job.location}</span></div>}
-                      {job.postedAt && <div className="flex justify-between"><span className="text-muted-foreground">Date published:</span><span className="font-medium">{new Date(job.postedAt).toLocaleDateString()}</span></div>}
-                      {job.type && <div className="flex justify-between"><span className="text-muted-foreground">Employment type:</span><span className="font-medium capitalize">{String(job.type).replace('_',' ')}</span></div>}
-                    </div>
-                  </Card>
-                </div>
-              </div>
-            </Card>
-            </ScrollReveal>
-          ) : (
-            <Card className="p-6">Job not found</Card>
-          )}
+      {isLoading ? (
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6" aria-busy="true" aria-label="Loading role">
+          <Skeleton className="h-12 w-1/2" />
+          <Skeleton className="mt-8 h-64 w-full" />
         </div>
-      </section>
+      ) : error || !job ? (
+        <div className="mx-auto max-w-3xl px-4 py-24 sm:px-6">
+          <StateMessage>
+            This role couldn't be found. It may have closed. <Link to="/career" className="font-semibold text-[hsl(var(--ink))] underline">See open roles</Link>
+          </StateMessage>
+        </div>
+      ) : (
+        <>
+          <section className="mx-3 overflow-hidden rounded-[10px] bg-[url(/originkit/hero-01/mesh-gradient.png)] bg-cover bg-center text-[#010110]">
+            <div className="mx-auto max-w-7xl px-4 pb-14 pt-10 sm:px-6 lg:pb-16">
+              <Link to="/career" className="inline-flex min-h-[44px] items-center gap-2 text-[15px] text-[#45545e] hover:text-[#010110]">
+                <ArrowLeft className="h-4 w-4" /> All roles
+              </Link>
+              <h1 className="mt-4 max-w-4xl text-[clamp(2rem,3.6vw,3.25rem)] font-extrabold leading-[1]">{job.title}</h1>
+              <p className="mt-4 text-lg text-[#45545e]">
+                {[job.location, job.type ? String(job.type).replace("_", " ").toLowerCase() : null, job.status === "open" ? "Open" : "Closed"].filter(Boolean).join(" · ")}
+              </p>
+              {job.status === "open" && (
+                <Link to={`/send-resume?position=${encodeURIComponent(job.title)}`} className={`${btn.primary} mt-8`}>
+                  Apply for this role <ArrowRight className="h-4 w-4" />
+                </Link>
+              )}
+            </div>
+          </section>
 
-      <Footer />
-    </div>
+          <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:py-20">
+            <article className="lg:col-span-8">
+              <h2 className="text-3xl font-extrabold">About the role</h2>
+              <p className="mt-6 max-w-[44rem] whitespace-pre-wrap text-lg leading-relaxed text-[hsl(var(--ink-soft))]">{job.description}</p>
+            </article>
+            <aside className="lg:col-span-4">
+              <div className="rounded-2xl border border-[hsl(var(--thread))] bg-[hsl(var(--card))] p-6">
+                <h2 className="text-lg font-bold">Key details</h2>
+                <dl className="mt-4 divide-y divide-[hsl(var(--thread))]">
+                  {facts.map(([k, v]) => (
+                    <div key={k as string} className="flex justify-between gap-4 py-3 text-[15px]">
+                      <dt className="text-[hsl(var(--ink-soft))]">{k}</dt>
+                      <dd className="tabular text-right font-medium capitalize">{v as string}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-6 border-t border-[hsl(var(--thread))] pt-4 text-sm text-[hsl(var(--ink-soft))]">
+                  Speshway never charges a fee to apply or join. <Link to="/fraud-notice" className="font-semibold text-[hsl(var(--ink))] underline">Verify an offer</Link>
+                </p>
+              </div>
+            </aside>
+          </div>
+        </>
+      )}
+    </LoomPage>
   );
 };
 

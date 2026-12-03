@@ -1,26 +1,41 @@
-import { ExternalLink, X, Compass, Target } from "lucide-react";
-import { Card } from "@/components/ui/card";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import InternalLinks from "@/components/InternalLinks";
-import { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import api from "@/lib/api";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+import { useQuery } from "@tanstack/react-query";
+import { motion, useReducedMotion } from "motion/react";
+import { ArrowRight, ArrowUpRight, Globe, MapPin, MonitorPlay, Search, Smartphone, BadgeCheck } from "lucide-react";
+import { SiAppstore, SiGoogleplay } from "react-icons/si";
+import api from "@/lib/api";
 import { getOptimizedImageUrl } from "@/lib/utils";
 import { SEO_KEYWORDS } from "@/lib/seo-utils";
-import { motion, useScroll, useTransform, useSpring } from "framer-motion";
+import InternalLinks from "@/components/InternalLinks";
+import { LoomPage, GradientHeader, btn, StateMessage } from "@/components/loom/Page";
+
+/** "VEXA – Premium Men's Streetwear" → name + subtitle. */
+function splitTitle(raw: string) {
+  const t = (raw || "").replace(/\s*Project Description\s*$/i, "").trim();
+  const m = t.match(/^(.+?)\s*[–—-]\s*(.+)$/);
+  return m ? { name: m[1].trim(), sub: m[2].trim() } : { name: t, sub: "" };
+}
+
+// Clean industry groups derived from each project's title + category.
+const INDUSTRIES: { id: string; label: string; match: RegExp }[] = [
+  { id: "hospitality", label: "Hospitality & travel", match: /hotel|stay|tour|travel|bus|bike|rental|ride|event/i },
+  { id: "commerce", label: "E-commerce & retail", match: /e-?commerce|ecom|saree|streetwear|marketplace|clothing|collection|vendor/i },
+  { id: "health", label: "Healthcare & wellness", match: /health|hospital|hms|hospozen|fitness|gym|salon/i },
+  { id: "food", label: "Food & restaurants", match: /food|restaurant/i },
+  { id: "business", label: "Business software", match: /hr|hrms|fleet|lms|learn|edtech|erp|crm/i },
+];
+const industryLabel = (p: any) => INDUSTRIES.find((g) => g.match.test(`${p.title} ${p.category}`))?.label ?? "Software";
+const industryOf = (p: any) => INDUSTRIES.find((g) => g.match.test(`${p.title} ${p.category}`))?.id ?? "other";
 
 const Portfolio = () => {
-  const navigate = useNavigate();
-
-  const { data: projectsData, isLoading, error } = useQuery({
-    queryKey: ['portfolios'],
-    queryFn: () => api.get('/portfolios').then(res => res.data),
+  const reduce = useReducedMotion();
+  const { data: projectsData, isLoading } = useQuery({
+    queryKey: ["portfolios"],
+    queryFn: () => api.get("/portfolios").then((res) => res.data),
   });
 
-  // Fallback projects if database is empty or loading fails
   const fallbackProjects = [
     {
       _id: 'default-1',
@@ -30,10 +45,6 @@ const Portfolio = () => {
       technologies: ["React.js", "Node.js", "MongoDB", "AWS DevOps"],
       status: "completed",
       features: ["Custom Inventory Engine", "Multi-gate Checkout Integration", "Sub-second Static Page Generation", "Dynamic User Analytics"],
-      results: [
-        { value: "140%", label: "Mobile Conversions" },
-        { value: "0.8s", label: "Page Load Speed" }
-      ],
       image: { url: "https://images.unsplash.com/photo-1618761714954-0b8cd0026356?auto=format&fit=crop&q=80&w=800" }
     },
     {
@@ -44,10 +55,6 @@ const Portfolio = () => {
       technologies: ["Flutter", "Firebase", "Stripe API", "Node.js"],
       status: "completed",
       features: ["Biometric Login Vault", "Real-Time Ledger System", "Instant Push Transaction pipelines", "Cross-Platform Optimization"],
-      results: [
-        { value: "99.99%", label: "App Uptime" },
-        { value: "4.9★", label: "Store Rating" }
-      ],
       image: { url: "https://images.unsplash.com/photo-1555774698-0b77e0d5fac6?auto=format&fit=crop&q=80&w=800" }
     },
     {
@@ -58,10 +65,6 @@ const Portfolio = () => {
       technologies: ["Python", "TensorFlow", "React.js", "PostgreSQL"],
       status: "completed",
       features: ["Automated Forecasting Scripts", "High-Volume SQL Queries", "Interactive Chart dashboards", "Dynamic Alert Notifications"],
-      results: [
-        { value: "85%", label: "Data Discovery Speed" },
-        { value: "30%", label: "Error Reductions" }
-      ],
       image: { url: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=800" }
     },
     {
@@ -72,53 +75,39 @@ const Portfolio = () => {
       technologies: ["AWS", "Docker", "Kubernetes", "CI/CD Pipeline"],
       status: "completed",
       features: ["Rolling Release setups", "Auto-Scaling cluster bounds", "VPC Security Boundaries", "Kubernetes Log Aggregation"],
-      results: [
-        { value: "90%", label: "Faster Deployments" },
-        { value: "0ms", label: "Rolling Downtime" }
-      ],
       image: { url: "https://images.unsplash.com/photo-1618401471353-b98aedd07871?auto=format&fit=crop&q=80&w=800" }
     }
   ];
 
-  const projects = projectsData && projectsData.length > 0 ? projectsData : fallbackProjects;
+  // Shown while loading or if the API fails, so /projects is never a near-empty page (Soft 404).
+  const live: any[] = Array.isArray(projectsData) && projectsData.length > 0 ? projectsData : [];
+  const projects: any[] = live.length > 0 ? live : isLoading ? [] : fallbackProjects;
+  const isReal = live.length > 0;
 
-  const openProjectDetails = (project: any) => {
-    navigate(`/projects/${project.slug || project._id}`);
-  };
+  const [tab, setTab] = useState("all");
+  const [q, setQ] = useState("");
 
-  // Parallax Hero Scroll Setup
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { scrollY } = useScroll();
-  const physicsScrollY = useSpring(scrollY, { stiffness: 80, damping: 25, restDelta: 0.001 });
+  const tabs = useMemo(() => {
+    const counts: Record<string, number> = {};
+    projects.forEach((p) => { const k = industryOf(p); counts[k] = (counts[k] || 0) + 1; });
+    return [
+      { id: "all", label: "All work", n: projects.length },
+      ...INDUSTRIES.filter((g) => counts[g.id]).map((g) => ({ id: g.id, label: g.label, n: counts[g.id] })),
+      ...(counts.other ? [{ id: "other", label: "Other", n: counts.other }] : []),
+    ];
+  }, [projects]);
 
-  const heroY = useTransform(physicsScrollY, [0, 800], [0, 200]);
-  const heroOpacity = useTransform(physicsScrollY, [0, 400], [1, 0]);
-  const heroScale = useTransform(physicsScrollY, [0, 500], [1, 0.96]);
+  const shown = projects.filter((p) => {
+    const s = q.trim().toLowerCase();
+    return (tab === "all" || industryOf(p) === tab) && (!s || `${p.title} ${p.category} ${(p.technologies || []).join(" ")}`.toLowerCase().includes(s));
+  });
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#030712] flex flex-col justify-between">
-        <Navbar />
-        <section className="flex-grow flex items-center justify-center py-32">
-          <div className="text-center space-y-4">
-            <div className="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-indigo-400 font-extrabold text-sm uppercase tracking-widest animate-pulse">Loading Portfolio...</p>
-          </div>
-        </section>
-        <Footer />
-      </div>
-    );
-  }
-
-  // Deliberately no early-return "error" screen here: `projects` above
-  // already falls back to fallbackProjects when the API call fails, so the
-  // page below always renders full content (title, meta, real text) instead
-  // of a near-empty error card. A near-empty page on a real API hiccup is
-  // exactly what got /projects flagged as a Soft 404 in Search Console.
+  const withDemo = live.filter((p) => p.demoUrl).length;
+  const withStore = live.filter((p) => p.playStoreUrl || p.appStoreUrl).length;
 
   return (
-    <div className="min-h-screen bg-[#030712] text-foreground selection:bg-primary/30 relative overflow-hidden" ref={containerRef}>
-      <Helmet>
+    <LoomPage>
+                  <Helmet>
         <title>Projects | {SEO_KEYWORDS.seoTitles[0]} | Speshway Solutions Portfolio</title>
         <meta name="description" content={`Explore our portfolio featuring ${SEO_KEYWORDS.seoTitles[0]}, app development, and software solutions by Speshway Solutions, the best IT company in Hyderabad.`} />
         <meta name="keywords" content={[
@@ -149,131 +138,173 @@ const Portfolio = () => {
           ]
         })}</script>
       </Helmet>
-      <Navbar />
 
-      {/* Decorative Blur Orbs */}
-      <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] bg-indigo-600/10 rounded-full blur-[140px] pointer-events-none z-0" />
-      <div className="absolute top-[30%] left-[-15%] w-[45%] h-[45%] bg-teal-500/10 rounded-full blur-[120px] pointer-events-none z-0" />
-
-      {/* Hero Section */}
-      <section className="pt-40 pb-24 relative overflow-hidden flex items-center justify-center">
-        {/* Grid Overlay */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff03_1px,transparent_1px),linear-gradient(to_bottom,#ffffff03_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] pointer-events-none z-0" />
-
-        <div className="container mx-auto px-4 relative z-10 max-w-6xl">
-          <motion.div
-            style={{ y: heroY, opacity: heroOpacity, scale: heroScale }}
-            className="max-w-4xl mx-auto text-center"
-          >
-            <h1 className="text-3xl sm:text-5xl md:text-7xl font-extrabold tracking-tighter text-white mb-8 leading-[1.1] text-center flex flex-col items-center">
-              <span className="block mb-2 md:mb-3">Our Featured</span>
-              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-teal-400 to-indigo-400">
-                Case Studies & Projects
-              </span>
-            </h1>
-            <p className="text-lg md:text-xl text-gray-400 font-medium max-w-2xl mx-auto leading-relaxed">
-              Showcasing next-generation software products, responsive web platforms, and mobile apps built to accelerate scale for global companies.
-            </p>
-          </motion.div>
+      <GradientHeader
+        title="Products we've designed, built and shipped."
+        intro="Real platforms running for real businesses: booking systems, stores, healthcare and business software. Open any case study, or try the live product yourself."
+      >
+        <div className="flex flex-wrap gap-3">
+          <Link to="/contact" className={btn.primary}>Start a project <ArrowRight className="h-4 w-4" /></Link>
+          <a href="#work" className={btn.outline}>Browse the work</a>
         </div>
-      </section>
+        <dl className="mt-10 grid max-w-3xl gap-3 sm:grid-cols-3">
+          {[
+            { Icon: BadgeCheck, value: isReal ? `${live.length} projects` : "Case studies", label: "Published on this page" },
+            { Icon: MonitorPlay, value: isReal ? `${withDemo} live demos` : "Live demos", label: "Try the working product" },
+            { Icon: MapPin, value: "T-Hub, Hyderabad", label: "Registered company office" },
+          ].map(({ Icon, value, label }) => (
+            <div key={label} className="flex items-center gap-3 rounded-2xl bg-white/75 p-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[hsl(var(--sky-soft))] text-[hsl(var(--indigo))]"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+              <div className="min-w-0"><dt className="sr-only">{label}</dt><dd className="text-[15px] font-semibold">{value}</dd><dd className="text-xs text-[#45545e]">{label}</dd></div>
+            </div>
+          ))}
+        </dl>
+      </GradientHeader>
 
-      {/* Portfolio Grid */}
-      <section className="py-24 border-t border-white/5 bg-gray-950/20 relative z-10">
-        <div className="container mx-auto px-4 max-w-7xl">
-          {projects && projects.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {projects.map((project: any, index: number) => (
-                <motion.div
-                  key={project._id || index}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.6, delay: index * 0.1 }}
-                  className="group cursor-pointer flex flex-col"
-                  onClick={() => openProjectDetails(project)}
+      <section id="work" className="scroll-mt-28 py-14 lg:py-20" aria-label="Projects">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          {/* Filters + search */}
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div role="tablist" aria-label="Filter by industry" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+              {tabs.map((t) => (
+                <button
+                  key={t.id}
+                  role="tab"
+                  aria-selected={tab === t.id}
+                  onClick={() => setTab(t.id)}
+                  className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors ${
+                    tab === t.id ? "border-transparent bg-[#111] text-white" : "border-[hsl(var(--thread))] bg-white hover:border-[hsl(var(--ink)/0.3)]"
+                  }`}
                 >
-                  {/* Card Image Area (Same as Home Page project card aspect-[4/3] rounded-2xl border-white/5 shadow-2xl) */}
-                  <div className="relative overflow-hidden rounded-2xl mb-6 aspect-[4/3] bg-card border border-white/5 shadow-2xl">
-                    {project.image?.url ? (
-                      <img
-                        src={getOptimizedImageUrl(project.image.url)}
-                        alt={project.title}
-                        loading="lazy"
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100"
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-indigo-900/50 to-teal-900/50 flex items-center justify-center">
-                        <div className="text-5xl font-bold text-white/10 uppercase">{project.title.charAt(0)}</div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Card Meta Content Area (Same as Home Page card) */}
-                  <h3 className="text-2xl font-bold text-gray-100 mb-2 group-hover:text-indigo-400 transition-colors">
-                    {project.title}
-                  </h3>
-                  <p className="text-gray-400 text-xs font-bold tracking-widest uppercase flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 bg-teal-400 rounded-full animate-pulse" />
-                    {project.category}
-                  </p>
-                </motion.div>
+                  {t.label}
+                  <span className={`tabular rounded-full px-1.5 text-xs ${tab === t.id ? "bg-white/20" : "bg-[hsl(var(--sky-soft))] text-[hsl(var(--indigo))]"}`}>{t.n}</span>
+                </button>
               ))}
             </div>
-          ) : (
-            <div className="text-center py-20">
-              <p className="text-gray-400 font-bold">No projects available at the moment.</p>
+            <label className="relative lg:w-72">
+              <span className="sr-only">Search projects</span>
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[hsl(var(--ink-soft))]" aria-hidden="true" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Search by name or tech" className="h-10 w-full rounded-full border border-[hsl(var(--thread))] bg-white pl-10 pr-4 text-sm focus:border-[hsl(var(--indigo))] focus:outline-none" />
+            </label>
+          </div>
+
+          {isLoading && projects.length === 0 ? (
+            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+              {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="aspect-[4/5] animate-pulse rounded-2xl bg-[hsl(var(--sky-soft))]" />)}
             </div>
+          ) : shown.length === 0 ? (
+            <div className="mt-10"><StateMessage>No projects match that search. <button onClick={() => { setQ(""); setTab("all"); }} className="font-semibold text-[hsl(var(--ink))] underline">Show all work</button></StateMessage></div>
+          ) : (
+            <ul className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {shown.map((p, i) => {
+                const { name, sub } = splitTitle(p.title);
+                const href = `/projects/${p.slug || p._id}`;
+                const links = [
+                  p.demoUrl && { href: p.demoUrl, label: "Website", icon: <Globe className="h-4 w-4" aria-hidden="true" /> },
+                  p.playStoreUrl && { href: p.playStoreUrl, label: "Google Play", icon: <SiGoogleplay className="h-3.5 w-3.5" aria-hidden="true" /> },
+                  p.appStoreUrl && { href: p.appStoreUrl, label: "App Store", icon: <SiAppstore className="h-4 w-4" aria-hidden="true" /> },
+                ].filter(Boolean) as { href: string; label: string; icon: React.ReactNode }[];
+                const Wrap = ({ children, className }: { children: React.ReactNode; className?: string }) =>
+                  isReal ? <Link to={href} className={className}>{children}</Link> : <div className={className}>{children}</div>;
+                return (
+                  <motion.li
+                    key={p._id}
+                    initial={reduce ? false : { opacity: 0, y: 24 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: "-8% 0px" }}
+                    transition={{ duration: 0.5, delay: (i % 3) * 0.06, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    <article className="group flex h-full min-w-0 flex-col rounded-[28px] border border-[hsl(var(--thread))] bg-white p-2 transition-[box-shadow,transform] duration-300 hover:-translate-y-1 hover:shadow-[0_34px_64px_-36px_rgba(1,1,16,0.45)] motion-reduce:hover:translate-y-0">
+                      <Wrap className="relative block overflow-hidden rounded-[22px] bg-[hsl(var(--sky-soft))]">
+                        <img src={getOptimizedImageUrl(p.image?.url)} alt="" loading={i < 3 ? "eager" : "lazy"} className="aspect-[16/11] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]" />
+                        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/25 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                        <span className="absolute left-3 top-3 inline-flex items-center rounded-full bg-white/90 px-3 py-1 text-xs font-semibold shadow-sm backdrop-blur-sm">{industryLabel(p)}</span>
+                        {p.demoUrl && (
+                          <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#111]/85 px-2.5 py-1 text-xs font-semibold text-white shadow-sm backdrop-blur-sm">
+                            <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70 motion-reduce:animate-none" /><span className="relative h-1.5 w-1.5 rounded-full bg-emerald-400" /></span> Live
+                          </span>
+                        )}
+                      </Wrap>
+
+                      <div className="flex min-w-0 flex-1 flex-col px-4 pb-3 pt-5">
+                        <h2 className="text-xl font-bold leading-snug"><Wrap className="hover:underline">{name}</Wrap></h2>
+                        <p className="mt-1 line-clamp-2 text-[15px] leading-relaxed text-[hsl(var(--ink-soft))]">{sub || p.category}</p>
+
+                        {Array.isArray(p.technologies) && p.technologies.length > 0 && (
+                          <p className="mt-3 truncate text-[13px] text-[hsl(var(--ink-soft))]" title={p.technologies.join(", ")}>
+                            <span className="font-medium text-[hsl(var(--ink))]">Built with</span> {p.technologies.slice(0, 4).join(" · ")}{p.technologies.length > 4 ? ` +${p.technologies.length - 4}` : ""}
+                          </p>
+                        )}
+
+                        <div className="mt-auto flex items-center gap-2 pt-5">
+                          {links.map((l) => (
+                            <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" aria-label={`${name}: ${l.label}`} title={l.label}
+                              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[hsl(var(--thread))] transition-colors hover:border-[#111] hover:bg-[#111] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#010110]">
+                              {l.icon}
+                            </a>
+                          ))}
+                          {isReal && (
+                            <Link to={href} className="ml-auto inline-flex h-11 items-center gap-2 rounded-full bg-gradient-to-b from-[#292929] to-[#111] pl-5 pr-2 text-sm font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#010110]">
+                              Case study
+                              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 transition-transform duration-300 group-hover:rotate-45"><ArrowUpRight className="h-4 w-4" aria-hidden="true" /></span>
+                            </Link>
+                          )}
+                        </div>
+                        {links.length > 0 && (
+                          <p className="mt-2 text-xs text-[hsl(var(--ink-soft))]">{links.map((l) => l.label).join(" · ")}</p>
+                        )}
+                      </div>
+                    </article>
+                  </motion.li>
+                );
+              })}
+            </ul>
           )}
         </div>
       </section>
 
-      {/* Stats/Metrics Section */}
-      <section className="py-24 border-t border-white/5 relative overflow-hidden z-10 bg-gray-950/40">
-        <div className="absolute -left-20 top-1/4 w-[400px] h-[400px] bg-teal-500/5 blur-[120px] rounded-full pointer-events-none" />
-        <div className="container mx-auto px-4 max-w-6xl relative z-10">
-          <div className="max-w-4xl mx-auto space-y-16">
-            <div className="text-center space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-[0.2em] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                <Target className="w-3.5 h-3.5" />
-                Proven Track Record
-              </div>
-              <h2 className="text-4xl md:text-5xl font-extrabold tracking-tighter text-white">Project Success Metrics</h2>
-              <p className="text-lg text-gray-400 font-medium">Quantified numbers highlighting our relentless engineering standards.</p>
-            </div>
+      {/* Why clients trust us: process facts, no invented numbers */}
+      <section className="mx-3 rounded-[10px] loom-sky">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:items-center lg:py-16">
+          <div className="lg:col-span-5">
+            <h2 className="text-[clamp(1.75rem,2.6vw,2.5rem)] font-extrabold leading-tight">What you can expect working with us</h2>
+            <p className="mt-3 text-lg text-[hsl(var(--ink-soft))]">The same process behind every project on this page.</p>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:col-span-7">
+            {[
+              ["Clear plan before code", "Requirements and architecture agreed up front."],
+              ["Regular demos", "See working progress throughout development."],
+              ["Tested before launch", "Quality checks before anything goes live."],
+              ["A real office", "Meet the team at T-Hub, Hyderabad."],
+            ].map(([t, d]) => (
+              <li key={t} className="rounded-2xl bg-white p-5">
+                <p className="font-bold">{t}</p>
+                <p className="mt-1 text-[15px] text-[hsl(var(--ink-soft))]">{d}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12">
-              {[
-                { value: '98%', label: 'Client Satisfaction', gradient: 'from-indigo-400 to-violet-500' },
-                { value: '500+', label: 'Projects Delivered', gradient: 'from-teal-400 to-indigo-500' },
-                { value: '95%', label: 'On-Time Releases', gradient: 'from-purple-400 to-teal-500' },
-                { value: '50+', label: 'Industries Served', gradient: 'from-indigo-400 to-teal-400' },
-              ].map((stat, idx) => (
-                <div key={idx} className="text-center group p-6 rounded-2xl bg-white/[0.01] border border-white/5 backdrop-blur-xl transition-all duration-500 hover:-translate-y-1 hover:border-indigo-500/20">
-                  <div className={`text-4xl sm:text-5xl font-black mb-2 text-transparent bg-clip-text bg-gradient-to-r ${stat.gradient} tracking-tight group-hover:scale-105 transition-transform duration-300`}>
-                    {stat.value}
-                  </div>
-                  <div className="text-xs sm:text-sm text-gray-400 font-bold uppercase tracking-wider">{stat.label}</div>
-                </div>
-              ))}
-            </div>
+      <section className="py-16 lg:py-20">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:px-6 lg:flex-row lg:items-center">
+          <div>
+            <h2 className="text-[clamp(1.75rem,2.6vw,2.5rem)] font-extrabold">Have a project like these in mind?</h2>
+            <p className="mt-2 text-lg text-[hsl(var(--ink-soft))]">Tell us what you need. Your first consultation is free.</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/contact" className={btn.primary}>Get a free estimate <ArrowRight className="h-4 w-4" /></Link>
+            <a href="tel:+919100006020" className={btn.outline}>Call +91 91000 06020</a>
           </div>
         </div>
       </section>
 
-      {/* Internal Links for SEO */}
-      <section className="py-20 border-t border-white/5 bg-gray-950/20">
-        <div className="container mx-auto px-4 max-w-6xl">
-          <InternalLinks
-            title="Explore More Speshway Projects & Services"
-            layout="chips"
-            limit={12}
-          />
+      <section className="border-t border-[hsl(var(--thread))] py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <InternalLinks title="More about Speshway" layout="chips" limit={10} />
         </div>
       </section>
-
-      <Footer />
-    </div>
+    </LoomPage>
   );
 };
 

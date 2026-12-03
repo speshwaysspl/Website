@@ -1,27 +1,38 @@
 const nodemailer = require("nodemailer");
 
-const sendEmail = async (options) => {
-  // 1) Create a transporter
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: process.env.SMTP_PORT,
+// SMTP settings (new names first, legacy names as fallback).
+const env = (...keys) => keys.map((k) => process.env[k]).find((v) => v && String(v).trim());
+
+let transporter;
+const getTransporter = () => {
+  if (transporter) return transporter;
+  const port = Number(env("SMTP_PORT") || 465);
+  const secure = env("SMTP_SECURE") ? String(env("SMTP_SECURE")).toLowerCase() === "true" : port === 465;
+  transporter = nodemailer.createTransport({
+    host: env("SMTP_HOST"),
+    port,
+    secure,
     auth: {
-      user: process.env.SMTP_EMAIL,
-      pass: process.env.SMTP_PASSWORD,
+      user: env("SMTP_USER", "SMTP_EMAIL"),
+      pass: env("SMTP_PASS", "SMTP_PASSWORD"),
     },
   });
+  return transporter;
+};
 
-  // 2) Define the email options
-  const mailOptions = {
-    from: `"Speshway Solutions" <${process.env.FROM_EMAIL}>`,
+const sendEmail = async (options) => {
+  const fromEmail = env("MAIL_FROM_EMAIL", "FROM_EMAIL", "SMTP_USER", "SMTP_EMAIL");
+  const fromName = (env("MAIL_FROM_NAME") || "Speshway Solutions").replace(/^"|"$/g, "");
+  await getTransporter().sendMail({
+    from: `"${fromName}" <${fromEmail}>`,
+    replyTo: options.replyTo || env("MAIL_REPLY_TO") || fromEmail,
     to: options.to,
     subject: options.subject,
     html: options.html,
+    text: options.text,
     attachments: options.attachments,
-  };
-
-  // 3) Actually send the email
-  await transporter.sendMail(mailOptions);
+  });
 };
 
 module.exports = sendEmail;
+module.exports.getTransporter = getTransporter;

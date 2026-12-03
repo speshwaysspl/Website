@@ -1,33 +1,11 @@
-import React, { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import InternalLinks from "@/components/InternalLinks";
-import { Button } from "@/components/ui/button";
 import { Helmet } from "react-helmet-async";
-import { getOptimizedImageUrl } from "@/lib/utils";
+import { ArrowLeft, ArrowRight, ExternalLink, MapPin } from "lucide-react";
 import api from "@/lib/api";
-import { 
-  Calendar, 
-  MapPin, 
-  ArrowLeft, 
-  Clock, 
-  Sparkles,
-  ExternalLink,
-  BookOpen,
-  Eye,
-  ChevronRight
-} from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ScrollReveal } from "@/components/animations";
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@/components/ui/carousel";
-import Autoplay from "embla-carousel-autoplay";
+import { getOptimizedImageUrl } from "@/lib/utils";
+import InternalLinks from "@/components/InternalLinks";
+import { LoomPage, Skeleton, btn } from "@/components/loom/Page";
 
 interface BlogItem {
   _id: string;
@@ -49,77 +27,39 @@ const BlogPost = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const autoplayPlugin = useMemo(() => 
-    Autoplay({ delay: 2500, stopOnInteraction: false, stopOnMouseEnter: true }),
-  []);
-
-  const handleImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {
-    e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDQwMCAzMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xNzUgMTI1SDE1MFYxNzVIMTc1VjE3NVoiIGZpbGw9IiM5Q0EzQUYiLz4KPC9zdmc+';
-  };
-
   useEffect(() => {
-    const fetchItem = async () => {
+    window.scrollTo({ top: 0 });
+    // No fallback/demo posts here on purpose: unknown ids show a noindex error state.
+    const load = async () => {
       try {
         setLoading(true);
+        setError(null);
         const res = await api.get(`/gallery/${id}`);
-        // Axios nesting fix: extract nested data field if present, else fallback
-        const blogData = res.data?.data || res.data;
-        if (blogData && blogData._id) {
-          setItem(blogData);
-        } else {
-          throw new Error('Empty payload returned');
-        }
+        const data = res.data?.data || res.data;
+        if (data && data._id) setItem(data);
+        else throw new Error("Empty payload returned");
       } catch (e: any) {
-        // Deliberately no fallback-content lookup here: this used to match
-        // unknown ids against fallbackGalleryItems (placeholder/demo posts)
-        // and render them as if real, which meant fabricated content was
-        // publicly reachable and indexable at URLs like /blog/fallback-2
-        // (confirmed appearing in Search Console). A genuinely unknown id
-        // should show a real error/noindex state instead.
-        console.warn('API error fetching blog details:', e);
-        setError(e.message || 'Error loading blog post');
+        setError(e.message || "Error loading blog post");
       } finally {
         setLoading(false);
       }
     };
-    if (id) fetchItem();
+    if (id) load();
   }, [id]);
 
-  // If reached via a legacy /blog/<id> link but the post now has a
-  // canonical slug, swap the URL without a full reload (the server also
-  // 301s direct hits on the old URL — see backend/index.js).
+  // Legacy /blog/<id> links swap to the canonical slug (server also 301s).
   useEffect(() => {
-    if (item?.slug && id && item.slug !== id) {
-      navigate(`/blog/${item.slug}`, { replace: true });
-    }
+    if (item?.slug && id && item.slug !== id) navigate(`/blog/${item.slug}`, { replace: true });
   }, [item?.slug, id, navigate]);
 
   const canonical = `https://speshway.com/blog/${item?.slug || id}`;
-  const displayDate = item?.date 
-    ? new Date(item.date).toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      })
-    : '';
-
-  const getCategoryColor = (category: string) => {
-    const colors = {
-      'Fests': 'bg-purple-500/10 border-purple-500/20 text-purple-300',
-      'Awards': 'bg-yellow-500/10 border-yellow-500/20 text-yellow-300',
-      'Fun Activities': 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300',
-      'Team Moments': 'bg-sky-500/10 border-sky-500/20 text-sky-300',
-      'Technology': 'bg-indigo-500/10 border-indigo-500/20 text-indigo-300',
-      'Design': 'bg-rose-500/10 border-rose-500/20 text-rose-300',
-      'Cloud': 'bg-cyan-500/10 border-cyan-500/20 text-cyan-300',
-      'Business': 'bg-amber-500/10 border-amber-500/20 text-amber-300'
-    };
-    return colors[category as keyof typeof colors] || 'bg-slate-500/10 border-slate-500/20 text-slate-300';
-  };
+  const displayDate = item?.date
+    ? new Date(item.date).toLocaleDateString("en-IN", { year: "numeric", month: "long", day: "numeric" })
+    : "";
 
   return (
-    <div className="min-h-screen bg-[#030712] text-gray-200 overflow-hidden font-sans relative">
-      <Helmet>
+    <LoomPage>
+            <Helmet>
         <title>{item ? `${item.title} | Speshway Blog` : 'Blog Insights | Speshway Solutions'}</title>
         <meta name="description" content={item?.description ? item.description.substring(0, 160) : 'Read the latest update from Speshway Solutions.'} />
         <meta name="keywords" content="Speshway blog, company news, technology, events, awards" />
@@ -136,190 +76,78 @@ const BlogPost = () => {
         <meta name="twitter:image" content={item?.image?.url || 'https://speshway.com/logo.png'} />
       </Helmet>
 
-      {/* Cybernetic Ambient Light Blooms */}
-      <div className="absolute top-0 right-1/4 w-[600px] h-[600px] bg-indigo-500/10 rounded-full blur-[160px] -z-10" />
-      <div className="absolute bottom-[20%] left-1/4 w-[500px] h-[500px] bg-purple-500/5 rounded-full blur-[140px] -z-10" />
-
-      {/* Top Banner Cover Image */}
-      {item?.image?.url && (
-        <div className="w-full h-[40vh] sm:h-[55vh] md:h-[65vh] relative overflow-hidden bg-[#030712]">
-          <img 
-            src={getOptimizedImageUrl(item.image.url)} 
-            alt={item.title} 
-            className="w-full h-full object-cover opacity-90"
-            loading="eager"
-          />
-          {/* Bottom mask fade */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#030712] via-transparent to-[#030712]/40" />
+      {loading ? (
+        <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6" aria-busy="true" aria-label="Loading post">
+          <Skeleton className="h-12 w-3/4" />
+          <Skeleton className="mt-6 h-5 w-1/3" />
+          <Skeleton className="mt-10 aspect-[16/9] w-full" />
         </div>
-      )}
-
-      {/* Core Article Layout */}
-      <section className={`${item?.image?.url ? '-mt-24 sm:-mt-32' : 'pt-36'} pb-24 relative z-10`}>
-        <div className="container mx-auto px-4 sm:px-6 max-w-4xl">
-          
-          {/* Float Back Nav Bar */}
-          <div className="mb-8 flex items-center justify-between">
-            <Link to="/blog">
-              <button className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/10 bg-white/[0.02] backdrop-blur-xl text-xs font-black uppercase tracking-widest text-indigo-400 hover:text-white hover:border-indigo-500/30 transition-all shadow-xl hover:-translate-y-0.5">
-                <ArrowLeft className="w-4 h-4" />
-                Back to Insights
-              </button>
-            </Link>
-            {item?.category && (
-              <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[10px] font-black uppercase tracking-widest backdrop-blur-md ${getCategoryColor(item.category)}`}>
-                {item.category}
-              </span>
-            )}
-          </div>
-
-          {/* Skeleton Load State */}
-          {loading && (
-            <div className="p-8 sm:p-12 rounded-[36px] border border-white/5 bg-white/[0.01] backdrop-blur-xl space-y-6">
-              <Skeleton className="h-4 w-1/4 bg-white/5" />
-              <Skeleton className="h-12 w-3/4 bg-white/5" />
-              <div className="flex gap-4">
-                <Skeleton className="h-4 w-1/5 bg-white/5" />
-                <Skeleton className="h-4 w-1/5 bg-white/5" />
-              </div>
-              <Skeleton className="h-4 w-full bg-white/5" />
-              <Skeleton className="h-4 w-full bg-white/5" />
-              <Skeleton className="h-4 w-5/6 bg-white/5" />
+      ) : error || !item ? (
+        <div className="mx-auto max-w-3xl px-4 py-24 text-center sm:px-6">
+          <h1 className="text-4xl font-extrabold">This post isn't available.</h1>
+          <p className="mt-4 text-lg text-[hsl(var(--ink-soft))]">It may have been removed, or the link is wrong.</p>
+          <Link to="/blog" className={`${btn.primary} mt-8`}>Back to the blog</Link>
+        </div>
+      ) : (
+        <article>
+          <header className="mx-3 overflow-hidden rounded-[10px] bg-[url(/originkit/hero-01/mesh-gradient.png)] bg-cover bg-center text-[#010110]">
+            <div className="mx-auto max-w-4xl px-4 pb-12 pt-10 sm:px-6 lg:pb-16">
+              <Link to="/blog" className="inline-flex min-h-[44px] items-center gap-2 text-[15px] text-[#45545e] hover:text-[#010110]">
+                <ArrowLeft className="h-4 w-4" /> All posts
+              </Link>
+              <p className="mt-4 text-[15px] font-medium text-[hsl(var(--madder))]">
+                {[item.category, displayDate].filter(Boolean).join(" · ")}
+              </p>
+              <h1 className="mt-2 text-[clamp(2rem,3.6vw,3.25rem)] font-extrabold leading-[1.02]">{item.title}</h1>
+              {item.location && (
+                <p className="mt-4 inline-flex items-center gap-1.5 text-[#45545e]"><MapPin className="h-4 w-4" aria-hidden="true" /> {item.location}</p>
+              )}
             </div>
-          )}
+          </header>
 
-          {/* Error State */}
-          {error && !loading && (
-            <div className="p-8 sm:p-12 rounded-[36px] border border-red-500/10 bg-red-500/[0.02] text-center space-y-6">
-              <h3 className="text-2xl font-black text-red-400">Failed to Load Article</h3>
-              <p className="text-gray-400 max-w-md mx-auto text-sm font-semibold">{error}</p>
-              <Link to="/blog">
-                <Button className="bg-indigo-500 hover:bg-indigo-600 font-extrabold px-6 rounded-xl">
-                  Return to Blog List
-                </Button>
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            {item.image?.url && (
+              <img src={getOptimizedImageUrl(item.image.url)} alt={item.title} className="mt-10 aspect-[16/9] w-full object-cover" />
+            )}
+            <div className="mx-auto max-w-[42rem] py-12">
+              <p className="whitespace-pre-line text-lg leading-[1.75] text-[hsl(var(--ink))]">{item.description}</p>
+              {item.readMoreLink && (
+                <a href={item.readMoreLink} target="_blank" rel="noopener noreferrer" className={`${btn.outline} mt-8`}>
+                  Read the full story <ExternalLink className="h-4 w-4" />
+                </a>
+              )}
+            </div>
+
+            {item.additionalImages && item.additionalImages.length > 0 && (
+              <section aria-labelledby="photos-title" className="border-t border-[hsl(var(--thread))] py-12">
+                <h2 id="photos-title" className="text-2xl font-bold">More photos</h2>
+                <ul className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3">
+                  {item.additionalImages.map((img, i) => (
+                    <li key={img.publicId || i}>
+                      <a href={getOptimizedImageUrl(img.url)} target="_blank" rel="noopener noreferrer" className="block overflow-hidden bg-[hsl(var(--thread))]">
+                        <img src={getOptimizedImageUrl(img.url)} alt={`${item.title}, photo ${i + 2}`} loading="lazy" className="aspect-square w-full object-cover transition-transform duration-500 hover:scale-[1.03]" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <div className="border-t border-[hsl(var(--thread))] py-8">
+              <Link to="/blog" className="inline-flex items-center gap-1.5 font-semibold underline decoration-2 underline-offset-4">
+                More posts <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-          )}
+          </div>
+        </article>
+      )}
 
-          {/* Active Article Content */}
-          {item && !loading && (
-            <ScrollReveal>
-              <div className="p-8 sm:p-12 md:p-16 rounded-[36px] border border-white/5 bg-white/[0.01] backdrop-blur-xl shadow-3xl space-y-8">
-                
-                {/* Meta Row */}
-                <div className="flex flex-wrap items-center gap-6 text-[10px] font-extrabold text-gray-400 uppercase tracking-[0.18em] border-b border-white/5 pb-6">
-                  {displayDate && (
-                    <span className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-indigo-400" />
-                      Published on {displayDate}
-                    </span>
-                  )}
-                  {item.location && (
-                    <span className="flex items-center gap-2">
-                      <MapPin className="w-4 h-4 text-indigo-400" />
-                      {item.location}
-                    </span>
-                  )}
-                  <span className="flex items-center gap-2 ml-auto">
-                    <Clock className="w-4 h-4 text-indigo-400" />
-                    5 Min Read
-                  </span>
-                </div>
-
-                {/* Article Headline */}
-                <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-white leading-tight tracking-tight">
-                  {item.title}
-                </h1>
-
-                {/* Main Article Copy */}
-                <p className="text-gray-300 text-base sm:text-lg leading-relaxed font-medium whitespace-pre-line tracking-wide">
-                  {item.description}
-                </p>
-
-                {/* Additional Screenshots Carousel (if uploaded by admin) */}
-                {item.additionalImages && item.additionalImages.length > 0 && (
-                  <div className="pt-8 space-y-6">
-                    <div className="flex items-center gap-4">
-                      <h3 className="text-xs font-black uppercase tracking-[0.22em] text-indigo-400">
-                        Event Showcase & Media Previews
-                      </h3>
-                      <div className="flex-1 h-[1px] bg-gradient-to-r from-indigo-500/20 to-transparent" />
-                    </div>
-
-                    <div className="relative group/carousel">
-                      <Carousel
-                        className="w-full"
-                        plugins={[autoplayPlugin]}
-                        opts={{
-                          loop: true,
-                          align: "start",
-                        }}
-                      >
-                        <CarouselContent>
-                          {item.additionalImages.map((img, idx) => (
-                            <CarouselItem key={idx} className="basis-full sm:basis-1/2">
-                              <div className="aspect-[16/10] rounded-2xl overflow-hidden border border-white/10 bg-black/40 backdrop-blur-md shadow-2xl relative flex items-center justify-center p-1 group">
-                                <img 
-                                  src={getOptimizedImageUrl(img.url)} 
-                                  alt={`Media ${idx + 1}`}
-                                  className="w-full h-full object-contain rounded-xl transition-transform duration-700 group-hover:scale-105"
-                                  onError={handleImageError}
-                                />
-                              </div>
-                            </CarouselItem>
-                          ))}
-                        </CarouselContent>
-                        <CarouselPrevious className="left-4 opacity-0 group-hover/carousel:opacity-100 transition-opacity duration-300 scale-125" />
-                        <CarouselNext className="right-4 opacity-0 group-hover/carousel:opacity-100 transition-opacity duration-300 scale-125" />
-                      </Carousel>
-                    </div>
-                  </div>
-                )}
-
-                {/* External Read More CTA */}
-                {item.readMoreLink && (
-                  <div className="pt-8 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-6">
-                    <div className="space-y-1">
-                      <h4 className="text-sm font-extrabold text-white uppercase tracking-wider">
-                        Want to read the full story?
-                      </h4>
-                      <p className="text-xs text-gray-400 font-medium">
-                        This article is linked to an external blog post or official document.
-                      </p>
-                    </div>
-                    <a 
-                      href={item.readMoreLink} 
-                      target="_blank" 
-                      rel="noopener noreferrer" 
-                      className="w-full sm:w-auto"
-                    >
-                      <button className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-extrabold text-xs uppercase tracking-widest transition-all shadow-[0_0_30px_rgba(99,102,241,0.3)] hover:-translate-y-0.5">
-                        Read Full Story
-                        <ExternalLink className="w-4 h-4" />
-                      </button>
-                    </a>
-                  </div>
-                )}
-              </div>
-            </ScrollReveal>
-          )}
-
+      <section className="border-t border-[hsl(var(--thread))] py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <InternalLinks title="Related reading" layout="cards" limit={6} />
         </div>
       </section>
-
-      {/* Internal Links for SEO */}
-      <section className="py-16 bg-white/[0.01] border-t border-white/5">
-        <div className="container mx-auto px-4 sm:px-6 max-w-4xl">
-          <InternalLinks 
-            title="Discover More Speshway Company Insights" 
-            layout="chips"
-            limit={12}
-          />
-        </div>
-      </section>
-
-      <Footer />
-    </div>
+    </LoomPage>
   );
 };
 

@@ -15,7 +15,7 @@ import { Helmet } from 'react-helmet-async';
 const ManageServices = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingService, setEditingService] = useState(null);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{ title: string; description: string; features: string; icon: string; index?: number }>({
     title: '',
     description: '',
     features: '',

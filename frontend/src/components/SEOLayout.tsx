@@ -1,13 +1,10 @@
 import React from "react";
-import Navbar from "./Navbar";
-import Footer from "./Footer";
 import { Link } from "react-router-dom";
-import { CheckCircle, ShieldCheck, Star, ArrowRight, MessageSquare, Briefcase, MapPin, Building, Info, FileCheck, Users, ExternalLink } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { ArrowRight, MapPin, Mail, Phone } from "lucide-react";
 import SEO from "./SEO";
 import InternalLinks from "./InternalLinks";
 import { buildSpeshwaySiteNavigationSchema } from "@/lib/seo-utils";
+import { LoomPage, PageHero, btn } from "@/components/loom/Page";
 
 interface FAQItem {
   question: string;
@@ -28,24 +25,27 @@ interface SEOLayoutProps {
   schema?: any[];
 }
 
-const SEOLayout = ({
-  children,
-  title,
-  description,
-  keywords,
-  canonical,
-  h1,
-  faqItems,
-  breadcrumbItems,
-  summaryBox,
-  schema = []
-}: SEOLayoutProps) => {
-  const siteUrl = "https://speshway.com";
-  const navigationSchema = buildSpeshwaySiteNavigationSchema(siteUrl);
+/** Long-form article styling for the SEO/trust pages' free-form children. */
+const articleCls = [
+  "max-w-none text-lg leading-[1.75] text-[hsl(var(--ink-soft))] [&>:is(h2,h3,h4)]:text-[hsl(var(--ink))]",
+  "[&_h2]:mt-14 [&_h2]:text-3xl [&_h2]:font-extrabold [&_h2]:leading-tight",
+  "[&_h3]:mt-10 [&_h3]:text-2xl [&_h3]:font-bold",
+  "[&_h4]:mt-8 [&_h4]:text-xl [&_h4]:font-bold",
+  "[&_p]:mt-5 [&_p]:max-w-[44rem]",
+  "[&_ul]:mt-5 [&_ul]:space-y-2 [&_ul]:pl-5 [&_ul]:list-disc [&_ol]:mt-5 [&_ol]:space-y-2 [&_ol]:pl-5 [&_ol]:list-decimal",
+  "[&_li::marker]:text-[hsl(var(--madder))]",
+  "[&_strong]:text-[hsl(var(--ink))]",
+  "[&_a]:font-semibold [&_a]:underline [&_a]:decoration-2 [&_a]:underline-offset-4 hover:[&_a]:text-[hsl(var(--madder))]",
+  "[&_table]:mt-6 [&_table]:w-full [&_table]:text-[15px] [&_th]:border-b-2 [&_th]:border-[hsl(var(--ink))] [&_th]:py-2 [&_th]:text-left [&_td]:border-b [&_td]:border-[hsl(var(--thread))] [&_td]:py-2",
+  "[&_blockquote]:mt-6 [&_blockquote]:border-t-2 [&_blockquote]:border-[hsl(var(--madder))] [&_blockquote]:pt-4 [&_blockquote]:font-display [&_blockquote]:text-xl",
+].join(" ");
+
+const SEOLayout = ({ children, title, description, keywords, canonical, h1, faqItems, breadcrumbItems, summaryBox, schema = [] }: SEOLayoutProps) => {
+  const navigationSchema = buildSpeshwaySiteNavigationSchema("https://speshway.com");
 
   return (
-    <div className="min-h-screen bg-background">
-      <SEO 
+    <LoomPage>
+      <SEO
         title={title}
         description={description}
         keywords={keywords}
@@ -54,151 +54,71 @@ const SEOLayout = ({
         breadcrumbSchema={breadcrumbItems}
         schema={[navigationSchema, ...schema]}
       />
-      <Navbar />
-      
-      <main className="pt-28 pb-20">
-        <div className="container mx-auto px-4 max-w-5xl">
-          {/* Breadcrumbs */}
-          <nav className="flex items-center space-x-2 text-sm text-muted-foreground mb-8">
-            <Link to="/" className="hover:text-primary transition-colors">Home</Link>
-            {breadcrumbItems.map((item, index) => (
-              <React.Fragment key={index}>
-                <span className="text-muted-foreground/50">/</span>
-                <Link to={item.item} className="hover:text-primary transition-colors">{item.name}</Link>
-              </React.Fragment>
-            ))}
-          </nav>
 
-          {/* H1 Heading */}
-          <header className="mb-12 text-center md:text-left">
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight mb-6">
-              {h1}
-            </h1>
-            
-            {/* Review Summary Box */}
-            <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 md:p-8 mb-8">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div>
-                  <div className="flex items-center gap-1 mb-2">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star key={s} className="w-5 h-5 fill-yellow-400 text-yellow-400" />
-                    ))}
-                    <span className="ml-2 font-bold text-xl">4.8/5</span>
-                  </div>
-                  <p className="text-muted-foreground">Based on 1,200+ verified employee and client reviews.</p>
-                </div>
-                <div className="flex flex-wrap gap-3">
-                  <div className="flex items-center gap-2 bg-background px-4 py-2 rounded-full border shadow-sm">
-                    <ShieldCheck className="w-4 h-4 text-green-600" />
-                    <span className="text-sm font-medium">Verified Company</span>
-                  </div>
-                  <div className="flex items-center gap-2 bg-background px-4 py-2 rounded-full border shadow-sm">
-                    <CheckCircle className="w-4 h-4 text-blue-600" />
-                    <span className="text-sm font-medium">Legit & Registered</span>
-                  </div>
-                </div>
+      <PageHero
+        crumbs={[{ to: "/", label: "Home" }, ...breadcrumbItems.slice(0, -1).map((b) => ({ to: b.item, label: b.name }))]}
+        title={h1}
+      >
+        {summaryBox && <div className="max-w-3xl border-t border-[hsl(var(--cotton)/0.35)] pt-5 text-lg text-[#45545e] [&_a]:underline [&_strong]:text-[hsl(var(--cotton))]">{summaryBox}</div>}
+      </PageHero>
+
+      <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:py-20">
+        <article className="lg:col-span-8">
+          <div className={articleCls}>{children}</div>
+
+          {faqItems.length > 0 && (
+            <section className="mt-16 border-t border-[hsl(var(--thread))] pt-10">
+              <h2 className="text-3xl font-extrabold">People also ask</h2>
+              <div className="mt-6">
+                {faqItems.map((faq, i) => (
+                  <details key={i} className="group border-b border-[hsl(var(--thread))]">
+                    <summary className="flex cursor-pointer list-none items-start justify-between gap-4 py-5 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                      {faq.question}
+                      <span className="text-2xl leading-none text-[hsl(var(--madder))] transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+                    </summary>
+                    <div className="max-w-[44rem] pb-6 leading-relaxed text-[hsl(var(--ink-soft))]">{faq.richAnswer ?? faq.answer}</div>
+                  </details>
+                ))}
               </div>
-              {summaryBox && <div className="mt-6 pt-6 border-t border-primary/10">{summaryBox}</div>}
+            </section>
+          )}
+
+          <section className="mt-16 border-t border-[hsl(var(--thread))] pt-12">
+            <InternalLinks layout="cards" />
+          </section>
+        </article>
+
+        <aside className="lg:col-span-4">
+          <div className="space-y-6 lg:sticky lg:top-24">
+            <div className="rounded-2xl border border-[hsl(var(--thread))] bg-[hsl(var(--card))] p-6">
+              <h2 className="text-xl font-bold">Verify Speshway Solutions</h2>
+              <p className="mt-2 text-[15px] text-[hsl(var(--ink-soft))]">Unsure about a job offer or company detail? Check with our official team.</p>
+              <div className="mt-5 grid gap-3">
+                <Link to="/fraud-notice" className={btn.primary}>Verify a job offer <ArrowRight className="h-4 w-4" /></Link>
+                <Link to="/contact" className={btn.outline}>Contact us</Link>
+              </div>
             </div>
-          </header>
-
-          <div className="grid lg:grid-cols-3 gap-12">
-            {/* Main Content */}
-            <article className="lg:col-span-2 prose prose-lg dark:prose-invert max-w-none">
-              {children}
-
-              {/* FAQ Section */}
-              <section className="mt-16 pt-12 border-t not-prose">
-                <h2 className="text-3xl font-bold mb-8">People Also Ask (FAQs)</h2>
-                <Accordion type="single" collapsible className="w-full">
-                  {faqItems.map((faq, index) => (
-                    <AccordionItem key={index} value={`item-${index}`}>
-                      <AccordionTrigger className="text-left font-semibold py-4">
-                        {faq.question}
-                      </AccordionTrigger>
-                      <AccordionContent className="text-muted-foreground leading-relaxed pb-6">
-                        {faq.richAnswer ?? faq.answer}
-                      </AccordionContent>
-                    </AccordionItem>
-                  ))}
-                </Accordion>
-              </section>
-
-              <section className="mt-16 pt-12 border-t not-prose">
-                <InternalLinks layout="cards" />
-              </section>
-            </article>
-
-            {/* Sidebar */}
-            <aside className="lg:col-span-1 space-y-8">
-              {/* Sticky CTA */}
-              <div className="sticky top-28 space-y-8">
-                <div className="bg-card border rounded-2xl p-6 shadow-sm overflow-hidden relative">
-                  <div className="absolute top-0 right-0 p-4 opacity-10">
-                    <Building className="w-24 h-24" />
-                  </div>
-                  <h3 className="text-xl font-bold mb-4 relative z-10">Verify Speshway Solutions</h3>
-                  <p className="text-muted-foreground text-sm mb-6 relative z-10">
-                    Confused about a job offer or company details? Get instant verification from our official team.
-                  </p>
-                  <div className="space-y-3 relative z-10">
-                    <Button asChild className="w-full justify-between py-6">
-                      <Link to="/contact">
-                        Contact Support <MessageSquare className="w-4 h-4" />
-                      </Link>
-                    </Button>
-                    <Button variant="outline" asChild className="w-full justify-between py-6">
-                      <Link to="/career">
-                        Join Our Team <Briefcase className="w-4 h-4" />
-                      </Link>
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Trust Signals Widget */}
-                <div className="bg-muted/50 rounded-2xl p-6 border border-dashed border-muted-foreground/20">
-                  <h4 className="font-bold text-sm uppercase tracking-wider text-muted-foreground mb-4">Trust Indicators</h4>
-                  <ul className="space-y-4">
-                    <li className="flex items-start gap-3">
-                      <div className="mt-1 bg-green-100 p-1 rounded-full"><CheckCircle className="w-3 h-3 text-green-600" /></div>
-                      <div>
-                        <span className="text-sm font-semibold block">CIN Verified</span>
-                        <span className="text-xs text-muted-foreground">Ministry of Corporate Affairs Registered</span>
-                      </div>
-                    </li>
-                    <li className="flex items-start gap-3">
-                      <div className="mt-1 bg-blue-100 p-1 rounded-full"><MapPin className="w-3 h-3 text-blue-600" /></div>
-                      <div>
-                        <span className="text-sm font-semibold block">T-Hub Presence</span>
-                        <span className="text-xs text-muted-foreground">Operating from Asia's Largest Innovation Hub</span>
-                      </div>
-                    </li>
-                    <li className="flex items-start gap-3">
-                      <div className="mt-1 bg-orange-100 p-1 rounded-full"><Users className="w-3 h-3 text-orange-600" /></div>
-                      <div>
-                        <span className="text-sm font-semibold block">200+ Employees</span>
-                        <span className="text-xs text-muted-foreground">Growing community of IT professionals</span>
-                      </div>
-                    </li>
-                  </ul>
-                </div>
+            <dl className="border-t border-[hsl(var(--thread))] text-[15px]">
+              <div className="flex gap-3 border-b border-[hsl(var(--thread))] py-4">
+                <dt className="sr-only">Office</dt>
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[hsl(var(--madder))]" aria-hidden="true" />
+                <dd>T-Hub, Raidurgam, Knowledge City, Hyderabad, Telangana 500032</dd>
               </div>
-            </aside>
+              <div className="flex gap-3 border-b border-[hsl(var(--thread))] py-4">
+                <dt className="sr-only">Phone</dt>
+                <Phone className="mt-0.5 h-4 w-4 shrink-0 text-[hsl(var(--madder))]" aria-hidden="true" />
+                <dd><a href="tel:+919100006020" className="tabular hover:text-[hsl(var(--madder))]">+91 91000 06020</a></dd>
+              </div>
+              <div className="flex gap-3 border-b border-[hsl(var(--thread))] py-4">
+                <dt className="sr-only">Email</dt>
+                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[hsl(var(--madder))]" aria-hidden="true" />
+                <dd><a href="mailto:info@speshway.com" className="hover:text-[hsl(var(--madder))]">info@speshway.com</a></dd>
+              </div>
+            </dl>
           </div>
-        </div>
-      </main>
-
-      {/* Floating Sticky CTA Mobile */}
-      <div className="lg:hidden fixed bottom-6 left-6 right-6 z-50">
-        <Button asChild className="w-full shadow-2xl py-7 rounded-2xl text-lg font-bold">
-          <Link to="/contact">
-            Verify Now <ArrowRight className="ml-2 w-5 h-5" />
-          </Link>
-        </Button>
+        </aside>
       </div>
-
-      <Footer />
-    </div>
+    </LoomPage>
   );
 };
 

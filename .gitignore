@@ -76,3 +76,7 @@ bun.lockb
 .temp
 *.cache
 
+
+# Design review scratch (screenshots, mocks)
+.impeccable/
+frontend/.impeccable/

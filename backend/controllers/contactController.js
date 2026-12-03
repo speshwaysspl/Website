@@ -3,6 +3,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const sendEmail = require('../utils/email');
+const { layout, infoTable, messageBlock, esc, nl2br, SITE } = require('../utils/emailTemplate');
 
 // Create uploads directory if it doesn't exist
 const uploadsDir = path.join(__dirname, '../uploads');
@@ -34,6 +35,16 @@ const fileFilter = (req, file, cb) => {
   }
 };
 
+// Reply attachments: one PDF, kept in memory and emailed (never written to disk).
+const replyUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype === 'application/pdf' && /\.pdf$/i.test(file.originalname)) return cb(null, true);
+    cb(new Error('Only PDF files can be attached'));
+  }
+});
+
 const upload = multer({
   storage: storage,
   limits: {
@@ -47,7 +58,7 @@ const upload = multer({
 // @access  Public
 const submitContact = async (req, res) => {
   try {
-    const { name, email, phone, subject, message, type } = req.body;
+    const { name, email, phone, subject, message, type, estimate } = req.body;
 
     // Validate required fields based on type
     if (type === 'resume') {
@@ -91,8 +102,22 @@ const submitContact = async (req, res) => {
       phone: phone ? phone.trim() : '',
       subject: subject.trim(),
       message: message && message.trim() ? message.trim() : (type === 'resume' ? 'No additional message provided.' : ''),
-      type: type || 'contact'
+      type: ['contact', 'resume', 'message', 'estimate'].includes(type) ? type : 'contact'
     };
+
+    // Structured project estimate from the Home page estimate tool
+    if (type === 'estimate' && estimate && typeof estimate === 'object') {
+      const str = (v) => (typeof v === 'string' ? v.trim().slice(0, 200) : '');
+      const list = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.trim()).slice(0, 30).map((x) => x.trim().slice(0, 100)) : []);
+      contactData.estimate = {
+        projectType: str(estimate.projectType),
+        features: list(estimate.features),
+        customFeatures: list(estimate.customFeatures),
+        design: str(estimate.design),
+        timeline: str(estimate.timeline),
+        size: str(estimate.size)
+      };
+    }
 
     // Handle file upload if present
     if (req.file) {
@@ -122,104 +147,21 @@ const submitContact = async (req, res) => {
         await sendEmail({
           to: process.env.ADMIN_EMAIL,
           subject: `Speshway Solutions - New Job Application: ${subject}`,
-          html: `
-            <!DOCTYPE html>
-            <html>
-            <head>
-              <meta charset="UTF-8">
-              <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            </head>
-            <body style="margin: 0; padding: 0; font-family: 'Times New Roman', Times, serif; background-color: #f5f5f5;">
-              <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f5f5; padding: 40px 20px;">
-                <tr>
-                  <td align="center">
-                    <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                      <!-- Header -->
-                      <tr>
-                        <td style="padding: 40px 40px 30px 40px; border-bottom: 2px solid #00d4ff;">
-                          <h1 style="margin: 0; color: #1a1a1a; font-size: 24px; font-weight: bold; font-family: 'Times New Roman', Times, serif;">
-                            ${companyName}
-                          </h1>
-                          <p style="margin: 10px 0 0 0; color: #666666; font-size: 16px; font-family: 'Times New Roman', Times, serif;">
-                            New Job Application Received
-                          </p>
-                        </td>
-                      </tr>
-                      
-                      <!-- Date -->
-                      <tr>
-                        <td style="padding: 20px 40px 10px 40px;">
-                          <p style="margin: 0; color: #666666; font-size: 14px; font-family: 'Times New Roman', Times, serif;">
-                            ${submissionDate}
-                          </p>
-                        </td>
-                      </tr>
-                      
-                      <!-- Application Details -->
-                      <tr>
-                        <td style="padding: 10px 40px 20px 40px;">
-                          <div style="background-color: #f8f9fa; padding: 20px; border-radius: 5px; margin-bottom: 20px;">
-                            <h2 style="margin: 0 0 15px 0; color: #1a1a1a; font-size: 18px; font-weight: bold; font-family: 'Times New Roman', Times, serif;">
-                              Candidate Information
-                            </h2>
-                            <table width="100%" cellpadding="5" cellspacing="0">
-                              <tr>
-                                <td style="padding: 8px 0; color: #666666; font-size: 14px; font-family: 'Times New Roman', Times, serif; width: 120px;"><strong>Name:</strong></td>
-                                <td style="padding: 8px 0; color: #1a1a1a; font-size: 14px; font-family: 'Times New Roman', Times, serif;">${name}</td>
-                              </tr>
-                              <tr>
-                                <td style="padding: 8px 0; color: #666666; font-size: 14px; font-family: 'Times New Roman', Times, serif;"><strong>Email:</strong></td>
-                                <td style="padding: 8px 0; color: #1a1a1a; font-size: 14px; font-family: 'Times New Roman', Times, serif;"><a href="mailto:${email}" style="color: #00d4ff; text-decoration: none;">${email}</a></td>
-                              </tr>
-                              ${phone ? `
-                              <tr>
-                                <td style="padding: 8px 0; color: #666666; font-size: 14px; font-family: 'Times New Roman', Times, serif;"><strong>Phone:</strong></td>
-                                <td style="padding: 8px 0; color: #1a1a1a; font-size: 14px; font-family: 'Times New Roman', Times, serif;"><a href="tel:${phone}" style="color: #00d4ff; text-decoration: none;">${phone}</a></td>
-                              </tr>
-                              ` : ''}
-                              <tr>
-                                <td style="padding: 8px 0; color: #666666; font-size: 14px; font-family: 'Times New Roman', Times, serif;"><strong>Position:</strong></td>
-                                <td style="padding: 8px 0; color: #1a1a1a; font-size: 14px; font-family: 'Times New Roman', Times, serif;">${subject}</td>
-                              </tr>
-                              <tr>
-                                <td style="padding: 8px 0; color: #666666; font-size: 14px; font-family: 'Times New Roman', Times, serif;"><strong>Resume:</strong></td>
-                                <td style="padding: 8px 0; color: #1a1a1a; font-size: 14px; font-family: 'Times New Roman', Times, serif;">${req.file.originalname} (${(req.file.size / 1024 / 1024).toFixed(2)} MB)</td>
-                              </tr>
-                            </table>
-                          </div>
-                          
-                          ${message ? `
-                          <div style="background-color: #f8f9fa; padding: 20px; border-left: 4px solid #00d4ff; margin-bottom: 20px;">
-                            <h3 style="margin: 0 0 10px 0; color: #1a1a1a; font-size: 16px; font-weight: bold; font-family: 'Times New Roman', Times, serif;">
-                              Cover Letter / Additional Message
-                            </h3>
-                            <p style="margin: 0; color: #1a1a1a; font-size: 14px; line-height: 1.8; white-space: pre-wrap; font-family: 'Times New Roman', Times, serif;">
-                              ${message}
-                            </p>
-                          </div>
-                          ` : ''}
-                          
-                          <p style="margin: 0; color: #1a1a1a; font-size: 14px; line-height: 1.8; font-family: 'Times New Roman', Times, serif;">
-                            <strong>Note:</strong> The candidate's resume is attached to this email. Please review the application and respond accordingly through the admin panel.
-                          </p>
-                        </td>
-                      </tr>
-                      
-                      <!-- Footer -->
-                      <tr>
-                        <td style="padding: 20px 40px 40px 40px; border-top: 1px solid #e0e0e0; background-color: #f8f9fa;">
-                          <p style="margin: 0; color: #666666; font-size: 12px; line-height: 1.6; font-family: 'Times New Roman', Times, serif;">
-                            This is an automated notification from ${companyName}. Please log in to the admin panel to manage this application.
-                          </p>
-                        </td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
-              </table>
-            </body>
-            </html>
-          `,
+          html: layout({
+            preheader: `New application from ${name} for ${subject}`,
+            title: 'New job application',
+            intro: `<strong>${esc(name)}</strong> applied through the website.`,
+            body: infoTable([
+              ['Position', esc(subject)],
+              ['Name', esc(name)],
+              ['Email', `<a href="mailto:${esc(email)}" style="color:#144a58;">${esc(email)}</a>`],
+              ['Phone', esc(phone || '')],
+              ['Submitted', submissionDate],
+              ['Message', message ? nl2br(message) : ''],
+            ]),
+            cta: { label: 'Download resume', href: resumeUrl },
+            note: 'You can also review this application in Admin → Submissions.',
+          }),
           attachments: [
             {
               filename: req.file.originalname,
@@ -360,9 +302,14 @@ const replyToSubmission = async (req, res) => {
     const adminEmail = req.user?.email || process.env.FROM_EMAIL;
 
     // Add reply to submission
+    const attachment = req.file
+      ? { filename: req.file.originalname.replace(/[^A-Za-z0-9._() -]/g, '_').slice(0, 120), content: req.file.buffer, contentType: 'application/pdf' }
+      : null;
+
     submission.replies.push({
       message: message.trim(),
-      repliedBy: adminName
+      repliedBy: adminName,
+      attachmentName: attachment ? attachment.filename : undefined
     });
 
     // Update status to replied
@@ -371,6 +318,7 @@ const replyToSubmission = async (req, res) => {
     await submission.save();
 
     // Send email to the submitter
+    let emailSent = false;
     try {
       const replySubject = submission.subject 
         ? `Speshway Solutions - Re: ${submission.subject}` 
@@ -386,131 +334,24 @@ const replyToSubmission = async (req, res) => {
       await sendEmail({
         to: submission.email,
         subject: replySubject,
-        html: `
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          </head>
-          <body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: #f5f5f5;">
-            <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f5f5; padding: 40px 20px;">
-              <tr>
-                <td align="center">
-                  <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                    <!-- Header -->
-                    <tr>
-                      <td style="padding: 40px 40px 20px 40px; border-bottom: 2px solid #00d4ff;">
-                        <h1 style="margin: 0; color: #1a1a1a; font-size: 24px; font-weight: bold; font-family: 'Times New Roman', Times, serif;">
-                          ${companyName}
-                        </h1>
-                        
-                      </td>
-                    </tr>
-                    
-                    <!-- Date -->
-                    <tr>
-                      <td style="padding: 20px 40px 10px 40px; text-align: left;">
-                        <p style="margin: 0; color: #666666; font-size: 14px; font-family: 'Times New Roman', Times, serif;">
-                          ${currentDate}
-                        </p>
-                      </td>
-                    </tr>
-                    
-                    <!-- Greeting -->
-                    <tr>
-                      <td style="padding: 10px 40px 20px 40px; text-align: left;">
-                        <p style="margin: 0; color: #1a1a1a; font-size: 16px; line-height: 1.6; font-family: 'Times New Roman', Times, serif;">
-                          Dear ${submission.name},
-                        </p>
-                      </td>
-                    </tr>
-                    
-                    <!-- Main Content -->
-                    <tr>
-                      <td style="padding: 0 40px 20px 40px; text-align: left;">
-                        <p style="margin: 0 0 20px 0; color: #1a1a1a; font-size: 16px; line-height: 1.8; font-family: 'Times New Roman', Times, serif;">
-                          Thank you for contacting ${companyName}. We have received your inquiry and appreciate the time you took to reach out to us.
-                        </p>
-                        <p style="margin: 0 0 20px 0; color: #1a1a1a; font-size: 16px; line-height: 1.8; font-family: 'Times New Roman', Times, serif;">
-                          Please find our response below:
-                        </p>
-                      </td>
-                    </tr>
-                    
-                    <!-- Reply Message Box -->
-                    <tr>
-                      <td style="padding: 0 40px 20px 40px;">
-                        <div style="background-color: #f7fafc; border-left: 4px solid #00d4ff; padding: 16px 20px; margin: 16px 0; border-radius: 6px;">
-                          <p style="margin: 0; color: #1a1a1a; font-size: 16px; line-height: 1.8; white-space: pre-wrap; font-family: 'Times New Roman', Times, serif;">
-                            ${message.trim()}
-                          </p>
-                        </div>
-                      </td>
-                    </tr>
-                    
-                    <!-- Reference Section -->
-                    <tr>
-                      <td style="padding: 20px 40px; background-color: #f1f5f9; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; text-align: left;">
-                        <p style="margin: 0 0 10px 0; color: #666666; font-size: 14px; font-weight: bold; font-family: 'Times New Roman', Times, serif;">
-                          Reference Information:
-                        </p>
-                        <p style="margin: 0 0 5px 0; color: #666666; font-size: 14px; line-height: 1.6; font-family: 'Times New Roman', Times, serif;">
-                          <strong>Subject:</strong> ${submission.subject || 'General Inquiry'}
-                        </p>
-                        <p style="margin: 0; color: #666666; font-size: 14px; line-height: 1.6; font-family: 'Times New Roman', Times, serif;">
-                          <strong>Date of Inquiry:</strong> ${new Date(submission.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
-                        </p>
-                      </td>
-                    </tr>
-                    
-                    <!-- Closing -->
-                    <tr>
-                      <td style="padding: 24px 40px 10px 40px; text-align: left;">
-                        <p style="margin: 0 0 12px 0; color: #1a1a1a; font-size: 16px; line-height: 1.8; font-family: 'Times New Roman', Times, serif;">If you need any further information or assistance, please do not hesitate to contact us.</p>
-                        <p style="margin: 0; color: #1a1a1a; font-size: 16px; line-height: 1.8; font-family: 'Times New Roman', Times, serif;">We look forward to assisting you.</p>
-                      </td>
-                    </tr>
-                    
-                    <!-- Signature -->
-                    <tr>
-                      <td style="padding: 20px 40px 10px 40px; border-top: 1px solid #e0e0e0; text-align: left;">
-                        <p style="margin: 0 0 6px 0; color: #1a1a1a; font-size: 16px; font-family: 'Times New Roman', Times, serif;">Regards,</p>
-                        <p style="margin: 10px 0 4px 0; color: #1a1a1a; font-size: 16px; font-weight: bold; font-family: 'Times New Roman', Times, serif;">Hiring Manager</p>
-                        <p style="margin: 4px 0 0 0; color: #666666; font-size: 14px; font-family: 'Times New Roman', Times, serif;">${companyName}</p>
-                      </td>
-                    </tr>
-
-                    <tr>
-                      <td style="padding: 20px 40px 30px 40px; background-color: #f9fafb; border-top: 1px solid #e5e7eb; text-align: left;">
-                        <table width="100%" cellpadding="0" cellspacing="0" style="font-family: 'Times New Roman', Times, serif;">
-                          <tr>
-                            <td style="color: #1a1a1a; font-size: 14px; font-weight: bold; padding-bottom: 8px;">Contact ${companyName}</td>
-                          </tr>
-                          <tr>
-                            <td style="color: #666666; font-size: 14px; padding: 2px 0;">Email: <a href="mailto:info@speshway.com" style="color: #00d4ff; text-decoration: none;">info@speshway.com</a></td>
-                          </tr>
-                          <tr>
-                            <td style="color: #666666; font-size: 14px; padding: 2px 0;">Phone: <a href="tel:+919100006020" style="color: #00d4ff; text-decoration: none;">+91 9100006020</a></td>
-                          </tr>
-                          <tr>
-                            <td style="color: #666666; font-size: 14px; padding: 2px 0;">Website: <a href="https://www.speshway.com" style="color: #00d4ff; text-decoration: none;" target="_blank">www.speshway.com</a></td>
-                          </tr>
-                          <tr>
-                            <td style="color: #666666; font-size: 14px; padding: 2px 0;">Address: T-Hub, Plot No 1/C, Sy No 83/1, Raidurgam, Knowledge City Rd, panmaktha, Hyderabad, Serilingampalle (M), Telangana 500032</td>
-                          </tr>
-                          
-                        </table>
-                      </td>
-                    </tr>
-                  </table>
-                </td>
-              </tr>
-            </table>
-          </body>
-          </html>
-        `
+        attachments: attachment ? [attachment] : undefined,
+        html: layout({
+          preheader: `A reply from Speshway Solutions about "${submission.subject || 'your enquiry'}"`,
+          title: `Hi ${submission.name.split(' ')[0]}, here's our reply`,
+          intro: `Thanks for contacting Speshway Solutions. Here's our response to your ${submission.type === 'estimate' ? 'project estimate request' : 'message'}.`,
+          body:
+            messageBlock(message.trim()) +
+            (attachment ? `<p style="margin:0 0 20px;font:600 14px sans-serif;color:#144a58;">📎 Attached: ${esc(attachment.filename)}</p>` : '') +
+            infoTable([
+              ['Your request', esc(submission.subject)],
+              ['Received', new Date(submission.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })],
+              ['Reference', esc(String(submission._id).slice(-8).toUpperCase())],
+            ]),
+          cta: { label: 'Visit speshway.com', href: SITE },
+          note: 'Just reply to this email if you have any questions. A real person on our team will get back to you.',
+        })
       });
+      emailSent = true;
     } catch (emailError) {
       console.error('Email sending error:', emailError);
       // Don't fail the request if email fails, but log it
@@ -518,7 +359,8 @@ const replyToSubmission = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: 'Reply sent successfully',
+      emailSent,
+      message: emailSent ? 'Reply sent successfully' : 'Reply saved, but the email could not be sent',
       data: submission
     });
   } catch (error) {
@@ -608,5 +450,6 @@ module.exports = {
   replyToSubmission,
   deleteSubmission,
   deleteAllSubmissions,
-  upload
+  upload,
+  replyUpload
 };

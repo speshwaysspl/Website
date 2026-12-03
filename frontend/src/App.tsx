@@ -31,6 +31,7 @@ const ManageServices = lazy(() => import("./pages/admin/ManageServices"));
 const ManagePortfolio = lazy(() => import("./pages/admin/ManagePortfolio"));
 const ManageProjectForm = lazy(() => import("./pages/admin/ManageProjectForm"));
 const ManageTeam = lazy(() => import("./pages/admin/ManageTeam"));
+const ManageTestimonials = lazy(() => import("./pages/admin/ManageTestimonials"));
 const ManageGallery = lazy(() => import("./pages/admin/ManageGallery"));
 const ManageClients = lazy(() => import("./pages/admin/ManageClients"));
 const ManageHomeBanners = lazy(() => import("./pages/admin/ManageHomeBanners"));
@@ -161,6 +162,7 @@ const RouterViews = () => {
         <Route path="/admin/projects" element={<ProtectedRoute roles={["admin","hr"]}><PageTransition><ManagePortfolio /></PageTransition></ProtectedRoute>} />
         <Route path="/admin/projects/new" element={<ProtectedRoute roles={["admin","hr"]}><PageTransition><ManageProjectForm /></PageTransition></ProtectedRoute>} />
         <Route path="/admin/projects/:id/edit" element={<ProtectedRoute roles={["admin","hr"]}><PageTransition><ManageProjectForm /></PageTransition></ProtectedRoute>} />
+        <Route path="/admin/testimonials" element={<ProtectedRoute roles={["admin"]}><PageTransition><ManageTestimonials /></PageTransition></ProtectedRoute>} />
         <Route path="/admin/team" element={<ProtectedRoute roles={["admin","hr"]}><PageTransition><ManageTeam /></PageTransition></ProtectedRoute>} />
         <Route path="/admin/gallery" element={<ProtectedRoute roles={["admin","hr"]}><PageTransition><ManageGallery /></PageTransition></ProtectedRoute>} />
         <Route path="/admin/home-banners" element={<ProtectedRoute roles={["admin","hr"]}><PageTransition><ManageHomeBanners /></PageTransition></ProtectedRoute>} />

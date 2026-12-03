@@ -1,14 +1,12 @@
 import { useState, useEffect } from "react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import api from "@/lib/api";
 import { Eye, EyeOff, Mail, KeyRound, ShieldCheck } from "lucide-react";
-import { ScrollReveal } from "@/components/animations";
 import { Helmet } from 'react-helmet-async';
+import AuthShell from '@/components/admin/AuthShell';
 
 const ForgotPassword = () => {
   const { toast } = useToast();
@@ -80,23 +78,13 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <Helmet>
         <title>Admin – Forgot Password | Speshway Solutions</title>
         <meta name="robots" content="noindex,nofollow" />
         <link rel="canonical" href="https://www.speshway.com/admin/forgot-password" />
       </Helmet>
-      <Navbar />
-
-      <section className="pt-40 pb-20">
-        <div className="container mx-auto px-4">
-          <div className="max-w-md mx-auto">
-            <ScrollReveal>
-            <Card className="p-8 bg-card/50 backdrop-blur-sm border-border">
-              <div className="text-center mb-6">
-                <h1 className="text-3xl font-bold text-foreground mb-2">Forgot Password</h1>
-                <p className="text-muted-foreground">Reset your admin account password</p>
-              </div>
+      <AuthShell title="Reset your password" intro="For Speshway admin accounts.">
 
               {step === "request" && (
                 <div className="space-y-4">
@@ -174,14 +162,8 @@ const ForgotPassword = () => {
                   </div>
                 </div>
               )}
-            </Card>
-            </ScrollReveal>
-          </div>
-        </div>
-      </section>
-
-      <Footer />
-    </div>
+            </AuthShell>
+    </>
   );
 };
 

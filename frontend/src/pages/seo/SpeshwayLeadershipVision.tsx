@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import SEOLayout from "@/components/SEOLayout";
 import { Link } from "react-router-dom";
 import { Target, Eye, Users, ShieldCheck, TrendingUp, Globe } from "lucide-react";

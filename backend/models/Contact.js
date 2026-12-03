@@ -35,9 +35,17 @@ const contactSchema = new mongoose.Schema({
     path: String,
     url: String
   },
+  estimate: {
+    projectType: String,
+    features: [String],
+    customFeatures: [String],
+    design: String,
+    timeline: String,
+    size: String
+  },
   type: {
     type: String,
-    enum: ['contact', 'resume', 'message'],
+    enum: ['contact', 'resume', 'message', 'estimate'],
     default: 'contact'
   },
   status: {
@@ -55,6 +63,7 @@ const contactSchema = new mongoose.Schema({
       type: String,
       required: true
     },
+    attachmentName: String,
     repliedAt: {
       type: Date,
       default: Date.now

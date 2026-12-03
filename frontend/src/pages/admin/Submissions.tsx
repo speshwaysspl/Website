@@ -11,14 +11,19 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import AdminLayout from '@/components/admin/AdminLayout';
-import { Mail, Send, MessageSquare, Trash2 } from 'lucide-react';
+import { Mail, Send, MessageSquare, Trash2, FileText, Paperclip, X } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
+
+// Estimate submissions store the client's notes before the auto-generated summary.
+const PROJECT_SPLIT = "\n\nProject:";
 
 const Submissions = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [replyDialogOpen, setReplyDialogOpen] = useState<string | null>(null);
   const [replyMessage, setReplyMessage] = useState('');
+  const [replyFile, setReplyFile] = useState<File | null>(null);
+  const [replyFileError, setReplyFileError] = useState('');
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -77,8 +82,13 @@ const Submissions = () => {
   });
 
   const replyMutation = useMutation({
-    mutationFn: ({ id, message }: { id: string; message: string }) =>
-      api.post(`/contact/submission/${id}/reply`, { message }),
+    mutationFn: ({ id, message, file }: { id: string; message: string; file?: File | null }) => {
+      if (!file) return api.post(`/contact/submission/${id}/reply`, { message });
+      const fd = new FormData();
+      fd.append('message', message);
+      fd.append('attachment', file);
+      return api.post(`/contact/submission/${id}/reply`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+    },
     onSuccess: (response, variables) => {
       const updatedSubmission = response.data?.data || response.data;
       // Optimistically update the cache
@@ -93,10 +103,12 @@ const Submissions = () => {
       // Invalidate to refresh
       queryClient.invalidateQueries({ queryKey: ['submissions'] });
       toast({
-        title: 'Reply sent successfully',
-        description: 'Your reply has been sent via email and saved.',
+        title: response.data?.emailSent === false ? 'Reply saved, email not sent' : 'Reply sent successfully',
+        description: response.data?.emailSent === false ? 'The reply was saved but the email failed. Check the mail settings and try again.' : `Emailed${variables.file ? ` with ${variables.file.name}` : ''} and saved.`,
+        ...(response.data?.emailSent === false ? { variant: 'destructive' as const } : {}),
       });
       setReplyMessage('');
+      setReplyFile(null);
       setReplyDialogOpen(null);
     },
     onError: (error: any) => {
@@ -165,7 +177,7 @@ const Submissions = () => {
       });
       return;
     }
-    replyMutation.mutate({ id: submissionId, message: replyMessage });
+    replyMutation.mutate({ id: submissionId, message: replyMessage, file: replyFile });
   };
 
   const handleLogout = () => {
@@ -214,6 +226,8 @@ const Submissions = () => {
         return <Badge variant="secondary">Resume</Badge>;
       case 'message':
         return <Badge variant="outline">Message</Badge>;
+      case 'estimate':
+        return <Badge className="bg-[hsl(var(--sky))] text-[hsl(var(--indigo))] hover:bg-[hsl(var(--sky))]">Estimate</Badge>;
       default:
         return <Badge variant="secondary">{type}</Badge>;
     }
@@ -227,7 +241,7 @@ const Submissions = () => {
 
   if (error) return (
     <AdminLayout title="Submissions" description="Manage contact form submissions and resumes">
-      <div className="text-center py-16 text-red-500">An error has occurred: {error.message}</div>
+      <div className="text-center py-16 text-destructive">Submissions couldn't load: {error.message}. Refresh to try again.</div>
     </AdminLayout>
   );
 
@@ -267,6 +281,7 @@ const Submissions = () => {
                       <SelectItem value="contact">Contact</SelectItem>
                       <SelectItem value="resume">Resume</SelectItem>
                       <SelectItem value="message">Message</SelectItem>
+                      <SelectItem value="estimate">Estimate</SelectItem>
                     </SelectContent>
                   </Select>
 
@@ -306,9 +321,25 @@ const Submissions = () => {
                               <p className="text-sm">{submission.subject}</p>
                             </div>
                           )}
+                          {submission.type === 'estimate' && submission.estimate && (
+                            <div className="grid gap-3 rounded-xl border bg-[hsl(var(--sky-soft))] p-4 sm:grid-cols-3">
+                              <div><h4 className="text-xs text-muted-foreground">Project</h4><p className="font-semibold">{submission.estimate.projectType || '—'}</p></div>
+                              <div><h4 className="text-xs text-muted-foreground">Design</h4><p className="font-semibold">{submission.estimate.design || '—'}</p></div>
+                              <div><h4 className="text-xs text-muted-foreground">Timeline shown</h4><p className="font-semibold">{submission.estimate.timeline || '—'}{submission.estimate.size ? ` · ${submission.estimate.size}` : ''}</p></div>
+                              {(submission.estimate.features?.length > 0 || submission.estimate.customFeatures?.length > 0) && (
+                                <div className="sm:col-span-3">
+                                  <h4 className="mb-1.5 text-xs text-muted-foreground">Features</h4>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {submission.estimate.features?.map((x: string) => <span key={x} className="rounded-full border bg-white px-2.5 py-0.5 text-xs">{x}</span>)}
+                                    {submission.estimate.customFeatures?.map((x: string) => <span key={x} className="rounded-full bg-[#111] px-2.5 py-0.5 text-xs text-white">{x} (custom)</span>)}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
                           <div>
-                            <h4 className="font-medium text-sm">Message</h4>
-                            <p className="text-sm text-muted-foreground">{submission.message}</p>
+                            <h4 className="font-medium text-sm">{submission.type === 'estimate' ? 'Notes from the client' : 'Message'}</h4>
+                            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{submission.type === 'estimate' ? submission.message.split(PROJECT_SPLIT)[0] : submission.message}</p>
                           </div>
                           {submission.resume && (
                             <div className="flex items-center gap-2">
@@ -363,6 +394,7 @@ const Submissions = () => {
                                       </div>
                                     </div>
                                     <p className="text-sm text-muted-foreground whitespace-pre-wrap">{reply.message}</p>
+                                    {reply.attachmentName && <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium"><Paperclip className="h-3.5 w-3.5" aria-hidden="true" />{reply.attachmentName}</p>}
                                   </div>
                                 ))}
                               </div>
@@ -401,7 +433,7 @@ const Submissions = () => {
                                 open={replyDialogOpen === submission._id} 
                                 onOpenChange={(open) => {
                                   setReplyDialogOpen(open ? submission._id : null);
-                                  if (!open) setReplyMessage('');
+                                  if (!open) { setReplyMessage(''); setReplyFile(null); setReplyFileError(''); }
                                 }}
                               >
                                 <DialogContent className="max-w-2xl">
@@ -435,6 +467,34 @@ const Submissions = () => {
                                       className="min-h-[200px] mt-2"
                                       rows={8}
                                     />
+                                  </div>
+
+                                  <div>
+                                    <Label htmlFor={`reply-file-${submission._id}`}>Attach PDF <span className="font-normal text-muted-foreground">(optional, up to 10 MB)</span></Label>
+                                    {replyFile ? (
+                                      <div className="mt-2 flex items-center gap-3 rounded-xl border bg-muted/40 p-3">
+                                        <FileText className="h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
+                                        <div className="min-w-0 flex-1">
+                                          <p className="truncate text-sm font-medium">{replyFile.name}</p>
+                                          <p className="text-xs text-muted-foreground">{(replyFile.size / 1024 / 1024).toFixed(2)} MB · sent to {submission.email}</p>
+                                        </div>
+                                        <Button type="button" variant="ghost" size="icon" aria-label="Remove attachment" onClick={() => setReplyFile(null)}><X className="h-4 w-4" /></Button>
+                                      </div>
+                                    ) : (
+                                      <label htmlFor={`reply-file-${submission._id}`} className="mt-2 flex min-h-[64px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed text-sm text-muted-foreground transition-colors hover:bg-muted/40 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2">
+                                        <Paperclip className="h-4 w-4" aria-hidden="true" /> Choose a PDF (quote, proposal, invoice…)
+                                        <input id={`reply-file-${submission._id}`} type="file" accept="application/pdf,.pdf" className="sr-only"
+                                          onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            e.target.value = '';
+                                            if (!file) return;
+                                            if (file.type !== 'application/pdf') { setReplyFileError('Only PDF files can be attached.'); return; }
+                                            if (file.size > 10 * 1024 * 1024) { setReplyFileError('PDF must be 10 MB or smaller.'); return; }
+                                            setReplyFileError(''); setReplyFile(file);
+                                          }} />
+                                      </label>
+                                    )}
+                                    {replyFileError && <p role="alert" className="mt-1.5 text-sm text-destructive">{replyFileError}</p>}
                                   </div>
                                   
                                   <div className="flex justify-end gap-2">

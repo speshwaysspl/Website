@@ -34,19 +34,86 @@
   font-display: swap;
 }
 
-/* Hide the browser scrollbar while keeping scroll functional */
-html {
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE/Edge legacy */
+/* ───────────── Loom world (redesign, see .impeccable/surfaces) ─────────────
+   Scoped to .loom so pages not yet migrated keep their old tokens. */
+.loom {
+  --cotton: 0 0% 100%;       /* white ground (user request 2026-12-01) */
+  --cotton-deep: 201 70% 95%; /* faint sky hover/alt */
+  --ink: 240 82% 3%;          /* #010110 text (hero palette) */
+  --ink-soft: 203 15% 32%;    /* #45545e slate */
+  --madder: 193 63% 21%;      /* accent text/rules = teal #144a58 (sky is too light for text) */
+  --sky: 201 70% 88%;         /* #CBE7F6 secondary colour (user swatch) */
+  --sky-soft: 201 70% 95%;
+  --indigo: 193 63% 21%;      /* #144a58 deep teal dark fields */
+  --indigo-deep: 193 66% 13%;
+  --saffron: 39 82% 69%;      /* #F1C26E soft amber highlight on dark */
+  --saffron-hover: 39 85% 62%;
+  --thread: 210 10% 86%;      /* 1px rules */
+
+  /* shadcn token remap so ui/* primitives join the world */
+  --background: var(--cotton);
+  --foreground: var(--ink);
+  --card: 0 0% 100%;
+  --card-foreground: var(--ink);
+  --popover: 0 0% 100%;
+  --popover-foreground: var(--ink);
+  --primary: var(--indigo);
+  --primary-foreground: var(--cotton);
+  --secondary: var(--sky);
+  --secondary-foreground: var(--ink);
+  --muted: var(--cotton-deep);
+  --muted-foreground: var(--ink-soft);
+  --accent: var(--sky-soft);
+  --accent-foreground: var(--ink);
+  --destructive: 0 72% 46%;      /* real red for delete/errors */
+  --destructive-foreground: 0 0% 100%;
+  --border: var(--thread);
+  --input: var(--thread);
+  --ring: var(--indigo);
+  --radius: 0.75rem;
 }
-html::-webkit-scrollbar {
-  display: none; /* Chrome/Safari/Edge */
+:where(.loom) {
+  background: hsl(var(--cotton));
+  color: hsl(var(--ink));
+  font-family: 'Inter', system-ui, sans-serif;
+  font-feature-settings: "ss01", "cv11";
 }
+.loom ::selection { background: hsl(var(--saffron)); color: hsl(var(--ink)); }
+.loom { caret-color: hsl(var(--madder)); accent-color: hsl(var(--indigo)); }
+.loom :focus-visible { outline: 2px solid hsl(var(--madder)); outline-offset: 3px; }
+.loom h1, .loom h2, .loom h3, .loom h4, .loom .font-display {
+  font-family: 'Syne Variable', 'Syne', 'Inter', system-ui, sans-serif; /* same display face as Nutri HRMS */
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+/* Syne is very wide at 800; cap display weight at 700 like Nutri HRMS */
+.loom :is(h1, h2, h3, h4).font-extrabold, .loom .font-display.font-extrabold { font-weight: 700; }
+.loom a { text-underline-offset: 0.2em; }
+.loom .tabular { font-variant-numeric: tabular-nums; }
+:where(.loom-dark) { color: hsl(var(--cotton)); }
+.loom-sky { background: hsl(var(--sky)); color: hsl(var(--ink)); }
+
+/* Signature motion: ikat borders slide into register like warp threads settling */
+@media (prefers-reduced-motion: no-preference) {
+  .ikat-settle { animation: ikat-settle 1100ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .ikat-settle + .ikat-settle { animation-delay: 120ms; }
+}
+@keyframes ikat-settle {
+  from { transform: translateY(-14px); clip-path: inset(0 0 100% 0); }
+  to { transform: none; clip-path: inset(0 0 0 0); }
+}
+.loom-dark ::selection { background: hsl(var(--saffron)); color: hsl(var(--ink)); }
+
+/* Page scrollbar hidden (user request); scrolling still works */
+html { scrollbar-width: none; -ms-overflow-style: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+
+/* Hide the browser scrollbar while keeping scroll functional (legacy, overridden above) */
 
 /* Admin sidebar: slim, tinted scrollbar so it reads distinctly from the page */
 .admin-scroll-sidebar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(99, 102, 241, 0.35) transparent;
+  scrollbar-color: hsl(40 47% 94% / 0.25) transparent;
 }
 .admin-scroll-sidebar::-webkit-scrollbar {
   width: 5px;
@@ -55,11 +122,11 @@ html::-webkit-scrollbar {
   background: transparent;
 }
 .admin-scroll-sidebar::-webkit-scrollbar-thumb {
-  background-color: rgba(99, 102, 241, 0.35);
+  background-color: hsl(40 47% 94% / 0.25);
   border-radius: 999px;
 }
 .admin-scroll-sidebar::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(99, 102, 241, 0.55);
+  background-color: hsl(40 47% 94% / 0.45);
 }
 
 /* Admin main content: scrolls independently, native bar hidden */
@@ -147,8 +214,8 @@ All colors MUST be HSL.
     overflow-x: clip;
   }
 
-  /* Apply Times New Roman to all headings */
-  h1, h2, h3, h4, h5, h6 {
+  /* Legacy pages: Times New Roman headings (loom pages override) */
+  :where(h1, h2, h3, h4, h5, h6) {
     font-family: 'Times New Roman', Times, serif;
   }
 }
@@ -217,3 +284,24 @@ All colors MUST be HSL.
     background-position: 1000px 0;
   }
 }
+
+/* Recent work orbit: wiping two-weight title and card */
+@media (prefers-reduced-motion: no-preference) {
+  .orbit-wipe { animation: orbit-wipe 700ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .orbit-card { animation: orbit-card 600ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both; }
+}
+@keyframes orbit-wipe {
+  from { clip-path: inset(0 100% 0 0); transform: translateX(-12px); }
+  to { clip-path: inset(0 0 0 0); transform: none; }
+}
+@keyframes orbit-card {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Tools section: two-row logo marquee */
+.stack-marquee { animation: stack-marquee 45s linear infinite; }
+.stack-marquee--rev { animation-direction: reverse; animation-duration: 55s; }
+.stack-marquee:hover { animation-play-state: paused; }
+@keyframes stack-marquee { from { transform: translateX(0); } to { transform: translateX(calc(-50% - 6px)); } }
+@media (prefers-reduced-motion: reduce) { .stack-marquee { animation: none; } }

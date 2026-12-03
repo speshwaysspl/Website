@@ -1,13 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
 import api from '@/lib/api';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import AuthShell from '@/components/admin/AuthShell';
+import { btn, field } from '@/components/loom/Page';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 
@@ -60,84 +57,41 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <Helmet>
         <title>Admin Login | Speshway Solutions</title>
         <meta name="robots" content="noindex,nofollow" />
         <link rel="canonical" href="https://www.speshway.com/admin/login" />
       </Helmet>
-      <Navbar />
-      
-      <section className="pt-40 pb-20">
-        <div className="container mx-auto px-4">
-          <div className="max-w-md mx-auto">
-            <Card className="p-8 bg-card/50 backdrop-blur-sm border-border">
-              <div className="text-center mb-8">
-                <h1 className="text-3xl font-bold text-foreground mb-2">Admin Login</h1>
-                <p className="text-muted-foreground">Sign in to access the admin panel</p>
-              </div>
-
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-foreground mb-2">
-                    Email
-                  </label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    className="w-full"
-                    placeholder="Please enter your email"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="password" className="block text-sm font-medium text-foreground mb-2">
-                    Password
-                  </label>
-                  <div className="relative">
-                    <Input
-                      id="password"
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      className="w-full pr-10"
-                      placeholder="Enter your password"
-                    />
-                    <button
-                      type="button"
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-secondary/50"
-                    >
-                      {showPassword ? <EyeOff size={18} className="text-muted-foreground" /> : <Eye size={18} className="text-muted-foreground" />}
-                    </button>
-                  </div>
-                  <div className="mt-2 text-right">
-                    <Link to="/admin/forgot-password" className="text-sm text-primary hover:underline">
-                      Forgot password?
-                    </Link>
-                  </div>
-                </div>
-
-                <Button
-                  type="submit"
-                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
-                  disabled={isLoading}
-                >
-                  {isLoading ? 'Signing in...' : 'Sign In'}
-                </Button>
-              </form>
-            </Card>
+      <AuthShell title="Admin sign in" intro="Manage the content on speshway.com.">
+        <form onSubmit={handleSubmit} className="grid gap-5">
+          <label htmlFor="email" className="grid gap-1.5 text-sm font-medium">
+            Email
+            <input id="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required className={field} />
+          </label>
+          <div className="grid gap-1.5">
+            <div className="flex items-baseline justify-between">
+              <label htmlFor="password" className="text-sm font-medium">Password</label>
+              <Link to="/admin/forgot-password" className="text-sm font-medium text-[hsl(var(--indigo))] underline-offset-4 hover:underline">Forgot password?</Link>
+            </div>
+            <div className="relative">
+              <input id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required className={`${field} pr-12`} />
+              <button
+                type="button"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-[hsl(var(--ink-soft))] hover:text-[hsl(var(--ink))]"
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
           </div>
-        </div>
-      </section>
-
-      <Footer />
-    </div>
+          <button type="submit" disabled={isLoading} className={`${btn.primary} w-full`}>
+            {isLoading ? <><Loader2 className="h-4 w-4 animate-spin" /> Signing in…</> : 'Sign in'}
+          </button>
+        </form>
+      </AuthShell>
+    </>
   );
 };
 

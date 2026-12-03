@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
-import { Settings, Briefcase, Users, Image, Building2, ClipboardList, Mail, TrendingUp } from 'lucide-react';
+import { ArrowRight, Briefcase, Building2, ClipboardList, Image as ImageIcon, Inbox, Layers, Plus, Users } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import AdminLayout from '@/components/admin/AdminLayout';
 
@@ -31,15 +31,32 @@ const Dashboard = () => {
   const newSubmissions = (submissions || []).filter((s: any) => (s.status || 'new') === 'new').length;
   const openJobs = (jobs || []).filter((j: any) => (j.status || 'open') === 'open').length;
 
-  const statCards = [
-    { label: 'Projects', value: portfolios?.length, icon: Briefcase, path: '/admin/projects', accent: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20' },
-    { label: 'Services', value: services?.length, icon: Settings, path: '/admin/services', accent: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
-    { label: 'Team Members', value: team?.length, icon: Users, path: '/admin/team', accent: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
-    { label: 'Clients', value: clients?.length, icon: Building2, path: '/admin/clients', accent: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
-    { label: 'Gallery Items', value: gallery?.length, icon: Image, path: '/admin/gallery', accent: 'text-pink-400 bg-pink-500/10 border-pink-500/20' },
-    { label: 'Open Jobs', value: openJobs, sub: jobs ? `${jobs.length} total` : undefined, icon: ClipboardList, path: '/admin/jobs', accent: 'text-teal-400 bg-teal-500/10 border-teal-500/20' },
-    { label: 'New Submissions', value: newSubmissions, sub: submissions ? `${submissions.length} total` : undefined, icon: Mail, path: '/admin/submissions', accent: 'text-orange-400 bg-orange-500/10 border-orange-500/20' },
+  const user = (() => { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; } })();
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const recent = [...(submissions || [])]
+    .sort((a: any, b: any) => +new Date(b.createdAt || 0) - +new Date(a.createdAt || 0))
+    .slice(0, 5);
+
+  const content = [
+    { label: 'Projects', value: portfolios?.length, path: '/admin/projects', add: '/admin/projects/new', Icon: Briefcase },
+    { label: 'Services', value: services?.length, path: '/admin/services', Icon: Layers },
+    { label: 'Blog & gallery', value: gallery?.length, path: '/admin/gallery', Icon: ImageIcon },
+    { label: 'Team members', value: team?.length, path: '/admin/team', Icon: Users },
+    { label: 'Clients', value: clients?.length, path: '/admin/clients', Icon: Building2 },
+    { label: 'Jobs', value: jobs?.length, path: '/admin/jobs', Icon: ClipboardList, note: jobs ? openJobs + ' open' : undefined },
   ];
+
+  const Count = ({ v }: { v?: number }) =>
+    typeof v === 'number' ? <>{v}</> : <span className="inline-block h-7 w-10 animate-pulse rounded-md bg-muted align-middle" aria-label="Loading" />;
+
+  const ago = (d?: string) => {
+    if (!d) return '';
+    const m = Math.round((Date.now() - +new Date(d)) / 60000);
+    if (m < 60) return m + 'm ago';
+    if (m < 1440) return Math.round(m / 60) + 'h ago';
+    return Math.round(m / 1440) + 'd ago';
+  };
 
   return (
     <>
@@ -48,34 +65,82 @@ const Dashboard = () => {
         <meta name="robots" content="noindex,nofollow" />
         <link rel="canonical" href="https://www.speshway.com/admin/dashboard" />
       </Helmet>
-      <AdminLayout title="Overview" description="Manage your website content from one place">
-        {/* Live stats */}
-        <h2 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground mb-4">
-          <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
-          At a glance
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-7 gap-4">
-          {statCards.map((stat) => {
-            const Icon = stat.icon;
-            const isLoaded = typeof stat.value === 'number';
-            return (
-              <button
-                key={stat.label}
-                type="button"
-                onClick={() => navigate(stat.path)}
-                className="text-left rounded-2xl border border-border bg-card/50 backdrop-blur-sm p-4 hover:border-primary/50 hover:shadow-lg hover:shadow-primary/10 transition-all min-h-[44px]"
-              >
-                <div className={`w-9 h-9 rounded-lg border flex items-center justify-center mb-3 ${stat.accent}`}>
-                  <Icon className="w-4 h-4" aria-hidden="true" />
-                </div>
-                <div className="text-2xl font-black text-foreground tabular-nums">
-                  {isLoaded ? stat.value : <span className="inline-block w-8 h-6 rounded bg-muted animate-pulse align-middle" />}
-                </div>
-                <div className="text-[11px] text-muted-foreground font-semibold uppercase tracking-wide mt-1">{stat.label}</div>
-                {stat.sub && <div className="text-[10px] text-muted-foreground/70 mt-0.5">{stat.sub}</div>}
-              </button>
-            );
-          })}
+      <AdminLayout
+        title={`${greet}, Admin`}
+        description="Here's what needs attention on speshway.com"
+        actions={<Link to="/admin/projects/new" className="hidden h-10 items-center gap-2 rounded-full bg-gradient-to-b from-[#292929] to-[#111] px-5 text-sm font-medium text-white hover:opacity-90 md:inline-flex"><Plus className="h-4 w-4" /> New project</Link>}
+      >
+        {/* Needs attention */}
+        <section aria-label="Needs attention" className="grid gap-4 md:grid-cols-2">
+          <Link to="/admin/submissions" className="group relative overflow-hidden rounded-2xl bg-[url(/originkit/hero-01/mesh-gradient.png)] bg-cover bg-center p-6">
+            <div className="flex items-start justify-between">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/80 text-[hsl(var(--indigo))]"><Inbox className="h-5 w-5" /></span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/80 px-3 py-1.5 text-sm font-medium">Review <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span>
+            </div>
+            <p className="tabular mt-6 text-5xl font-extrabold"><Count v={submissions ? newSubmissions : undefined} /></p>
+            <p className="mt-1 text-[15px] text-[#45545e]">New enquiries & applications{submissions ? ' · ' + submissions.length + ' total' : ''}</p>
+          </Link>
+          <Link to="/admin/jobs" className="group rounded-2xl border border-[hsl(var(--thread))] bg-white p-6 transition-shadow hover:shadow-[0_18px_40px_-28px_rgba(0,0,0,0.35)]">
+            <div className="flex items-start justify-between">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[hsl(var(--sky-soft))] text-[hsl(var(--indigo))]"><ClipboardList className="h-5 w-5" /></span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-[hsl(var(--thread))] px-3 py-1.5 text-sm font-medium">Manage <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span>
+            </div>
+            <p className="tabular mt-6 text-5xl font-extrabold"><Count v={jobs ? openJobs : undefined} /></p>
+            <p className="mt-1 text-[15px] text-[hsl(var(--ink-soft))]">Open roles on the careers page</p>
+          </Link>
+        </section>
+
+        <div className="mt-8 grid gap-6 xl:grid-cols-3">
+          {/* Content */}
+          <section aria-labelledby="content-title" className="xl:col-span-2">
+            <h2 id="content-title" className="text-lg font-extrabold">Website content</h2>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {content.map(({ label, value, path, add, Icon, note }) => (
+                <li key={label}>
+                  <div className="group h-full rounded-2xl border border-[hsl(var(--thread))] bg-white p-4 transition-shadow hover:shadow-[0_18px_40px_-28px_rgba(0,0,0,0.35)]">
+                    <div className="flex items-center justify-between">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[hsl(var(--sky-soft))] text-[hsl(var(--indigo))]"><Icon className="h-[18px] w-[18px]" /></span>
+                      {add && <Link to={add} aria-label={'Add to ' + label} className="flex h-8 w-8 items-center justify-center rounded-full border border-[hsl(var(--thread))] hover:bg-[hsl(var(--sky-soft))]"><Plus className="h-4 w-4" /></Link>}
+                    </div>
+                    <p className="tabular mt-4 text-3xl font-extrabold"><Count v={value} /></p>
+                    <div className="mt-1 flex items-center justify-between gap-2">
+                      <p className="text-sm text-[hsl(var(--ink-soft))]">{label}{note && <span> · {note}</span>}</p>
+                      <Link to={path} className="text-sm font-semibold text-[hsl(var(--indigo))] hover:underline">Manage</Link>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* Recent submissions */}
+          <section aria-labelledby="recent-title" className="rounded-2xl border border-[hsl(var(--thread))] bg-white p-5">
+            <div className="flex items-center justify-between">
+              <h2 id="recent-title" className="text-lg font-extrabold">Latest submissions</h2>
+              <Link to="/admin/submissions" className="text-sm font-semibold text-[hsl(var(--indigo))] hover:underline">View all</Link>
+            </div>
+            {!submissions ? (
+              <div className="mt-4 space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-muted" />)}</div>
+            ) : recent.length === 0 ? (
+              <p className="mt-6 rounded-xl border border-dashed border-[hsl(var(--thread))] p-6 text-center text-sm text-[hsl(var(--ink-soft))]">No submissions yet. New enquiries and applications will appear here.</p>
+            ) : (
+              <ul className="mt-3 divide-y divide-[hsl(var(--thread))]">
+                {recent.map((s: any) => (
+                  <li key={s._id} className="flex items-center gap-3 py-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[hsl(var(--sky-soft))] text-sm font-bold text-[hsl(var(--indigo))]">{(s.name || '?').slice(0, 1).toUpperCase()}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{s.name || 'Unknown'}</p>
+                      <p className="truncate text-xs text-[hsl(var(--ink-soft))]">{s.type === 'resume' ? 'Application' : s.type === 'estimate' ? 'Estimate' : 'Enquiry'} · {s.subject || 'No subject'}</p>
+                    </div>
+                    <div className="text-right">
+                      {(s.status || 'new') === 'new' && <span className="block rounded-full bg-[hsl(var(--sky))] px-2 py-0.5 text-[11px] font-semibold text-[hsl(var(--indigo))]">New</span>}
+                      <span className="text-xs text-[hsl(var(--ink-soft))]">{ago(s.createdAt)}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
       </AdminLayout>
     </>

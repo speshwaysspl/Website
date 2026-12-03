@@ -296,12 +296,12 @@ const ManageGallery = () => {
 
   const getCategoryColor = (category: string) => {
     const colors = {
-      'Fests': 'bg-purple-100 text-purple-800',
-      'Awards': 'bg-yellow-100 text-yellow-800',
-      'Fun Activities': 'bg-green-100 text-green-800',
-      'Team Moments': 'bg-blue-100 text-blue-800'
+      'Fests': 'bg-[hsl(var(--madder)/0.12)] text-[hsl(var(--madder))]',
+      'Awards': 'bg-[hsl(var(--saffron)/0.25)] text-[hsl(var(--ink))]',
+      'Fun Activities': 'bg-[hsl(var(--indigo)/0.12)] text-[hsl(var(--indigo))]',
+      'Team Moments': 'bg-[hsl(var(--indigo)/0.12)] text-[hsl(var(--indigo))]'
     };
-    return colors[category as keyof typeof colors] || 'bg-gray-100 text-gray-800';
+    return colors[category as keyof typeof colors] || 'bg-muted text-foreground';
   };
 
   return (

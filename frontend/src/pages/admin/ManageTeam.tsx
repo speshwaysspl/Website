@@ -26,7 +26,7 @@ const ManageTeam = () => {
   const [crop, setCrop] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState<number>(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{ name: string; role: string; bio: string; color: string; linkedin: string; email: string; index?: number }>({
     name: '',
     role: '',
     bio: '',
