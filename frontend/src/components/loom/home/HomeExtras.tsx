@@ -86,7 +86,7 @@ export function HomeFAQ() {
                       <motion.div id={`faq-a-${k}`} role="region" initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
                         <div className="mx-4 mt-4 -mb-3 rounded-t-[20px] border-2 border-b-0 border-[hsl(var(--sky))] bg-white px-6 pb-9 pt-5 sm:mx-5 sm:mt-5">
                           <p className="flex items-center gap-2.5 text-[15px] font-bold">
-                            <img src="/logo.svg" alt="" className="h-8 w-8 rounded-full border border-[hsl(var(--thread))] bg-white p-1" />
+                            <img src="/logo.png" alt="" className="h-9 w-9 rounded-full border border-[hsl(var(--thread))] bg-white object-contain p-1" />
                             Speshway team
                           </p>
                           <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-[hsl(var(--ink-soft))]">{f.answer}</p>
