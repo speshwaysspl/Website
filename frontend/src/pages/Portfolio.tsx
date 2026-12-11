@@ -31,57 +31,14 @@ const industryOf = (p: any) => INDUSTRIES.find((g) => g.match.test(`${p.title} $
 
 const Portfolio = () => {
   const reduce = useReducedMotion();
-  const { data: projectsData, isLoading } = useQuery({
+  const { data: projectsData, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ["portfolios"],
     queryFn: () => api.get("/portfolios").then((res) => res.data),
   });
 
-  const fallbackProjects = [
-    {
-      _id: 'default-1',
-      title: "Enterprise E-commerce Platform",
-      description: "A highly scalable custom e-commerce engine developed to handle over 100k daily active sessions. Built with modern micro-frontend setups and integrated with AWS cloud infrastructure for rapid, reliable delivery.",
-      category: "Web Development",
-      technologies: ["React.js", "Node.js", "MongoDB", "AWS DevOps"],
-      status: "completed",
-      features: ["Custom Inventory Engine", "Multi-gate Checkout Integration", "Sub-second Static Page Generation", "Dynamic User Analytics"],
-      image: { url: "https://images.unsplash.com/photo-1618761714954-0b8cd0026356?auto=format&fit=crop&q=80&w=800" }
-    },
-    {
-      _id: 'default-2',
-      title: "FinTech Banking Application",
-      description: "A secure, biometric-protected mobile finance and asset tracking application built for global markets. Encoded using industry-standard banking encryption protocols and Flutter interfaces.",
-      category: "Mobile App Development",
-      technologies: ["Flutter", "Firebase", "Stripe API", "Node.js"],
-      status: "completed",
-      features: ["Biometric Login Vault", "Real-Time Ledger System", "Instant Push Transaction pipelines", "Cross-Platform Optimization"],
-      image: { url: "https://images.unsplash.com/photo-1555774698-0b77e0d5fac6?auto=format&fit=crop&q=80&w=800" }
-    },
-    {
-      _id: 'default-3',
-      title: "AI-Powered BI Analytics Suite",
-      description: "An advanced business intelligence dashboard incorporating machine learning scripts to analyze multi-million row SQL database states and return clean predictive trend forecasts.",
-      category: "AI & Data Science",
-      technologies: ["Python", "TensorFlow", "React.js", "PostgreSQL"],
-      status: "completed",
-      features: ["Automated Forecasting Scripts", "High-Volume SQL Queries", "Interactive Chart dashboards", "Dynamic Alert Notifications"],
-      image: { url: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=800" }
-    },
-    {
-      _id: 'default-4',
-      title: "Cloud Devops Automation Suite",
-      description: "An automated multi-region deployment automation and cluster management setup built to simplify scalable staging workflows and prevent server downtime during rolling releases.",
-      category: "Cloud & DevOps",
-      technologies: ["AWS", "Docker", "Kubernetes", "CI/CD Pipeline"],
-      status: "completed",
-      features: ["Rolling Release setups", "Auto-Scaling cluster bounds", "VPC Security Boundaries", "Kubernetes Log Aggregation"],
-      image: { url: "https://images.unsplash.com/photo-1618401471353-b98aedd07871?auto=format&fit=crop&q=80&w=800" }
-    }
-  ];
-
-  // Shown while loading or if the API fails, so /projects is never a near-empty page (Soft 404).
-  const live: any[] = Array.isArray(projectsData) && projectsData.length > 0 ? projectsData : [];
-  const projects: any[] = live.length > 0 ? live : isLoading ? [] : fallbackProjects;
+  // No placeholder projects: if the API fails, show an error with Retry rather than invented work.
+  const live: any[] = Array.isArray(projectsData) ? projectsData : [];
+  const projects: any[] = live;
   const isReal = live.length > 0;
 
   const [tab, setTab] = useState("all");
@@ -192,6 +149,12 @@ const Portfolio = () => {
             <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
               {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="aspect-[4/5] animate-pulse rounded-2xl bg-[hsl(var(--sky-soft))]" />)}
             </div>
+          ) : isError && projects.length === 0 ? (
+            <div className="mt-10" role="alert"><StateMessage>We couldn't load our projects right now. Please check your connection and try again.{" "}
+              <button onClick={() => refetch()} disabled={isFetching} className="font-semibold text-[hsl(var(--ink))] underline disabled:opacity-60">{isFetching ? "Retrying…" : "Retry"}</button>
+            </StateMessage></div>
+          ) : projects.length === 0 ? (
+            <div className="mt-10"><StateMessage>New case studies are on the way. <Link to="/contact" className="font-semibold text-[hsl(var(--ink))] underline">Talk to us about your project</Link></StateMessage></div>
           ) : shown.length === 0 ? (
             <div className="mt-10"><StateMessage>No projects match that search. <button onClick={() => { setQ(""); setTab("all"); }} className="font-semibold text-[hsl(var(--ink))] underline">Show all work</button></StateMessage></div>
           ) : (
