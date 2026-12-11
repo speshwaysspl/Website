@@ -68,8 +68,17 @@ const SpeshwayCompanyAwards = lazy(() => import("./pages/seo/SpeshwayCompanyAwar
 const KeywordLandingPage = lazy(() => import("./pages/seo/KeywordLandingPage"));
 
 const PageLoader = () => (
-  <div className="flex items-center justify-center min-h-screen">
-    <div className="h-12 w-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+  // Light, branded loader: covers the dark base theme while a page chunk loads.
+  <div role="status" aria-live="polite" className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-5 bg-[#f7fafc] text-[#0d1b22]">
+    <div className="relative h-24 w-24">
+      <span aria-hidden="true" className="absolute inset-0 rounded-full border-[3px] border-[#0d1b22]/10" />
+      <span aria-hidden="true" className="absolute inset-0 animate-spin rounded-full border-[3px] border-transparent border-t-[hsl(var(--indigo,221_83%_53%))] border-r-[hsl(var(--sky,199_89%_60%))] [animation-duration:0.9s] motion-reduce:animate-none" />
+      <span className="absolute inset-[10px] flex items-center justify-center rounded-full bg-white shadow-[0_8px_24px_-12px_rgba(13,27,34,0.35)]">
+        <img src="/logo.png" alt="Speshway Solutions" className="h-12 w-12 object-contain" />
+      </span>
+    </div>
+    <p className="text-sm font-semibold tracking-[0.18em] text-[#0d1b22]/70">SPESHWAY SOLUTIONS</p>
+    <span className="sr-only">Loading page</span>
   </div>
 );
 

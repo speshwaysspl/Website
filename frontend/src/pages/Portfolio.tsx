@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, ArrowUpRight, Globe, MapPin, MonitorPlay, Search, Smartphone, BadgeCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Globe, MapPin, MonitorPlay, Smartphone, BadgeCheck } from "lucide-react";
 import { SiAppstore, SiGoogleplay } from "react-icons/si";
 import api from "@/lib/api";
 import { getOptimizedImageUrl } from "@/lib/utils";
@@ -14,20 +14,18 @@ import { LoomPage, GradientHeader, btn, StateMessage } from "@/components/loom/P
 /** "VEXA – Premium Men's Streetwear" → name + subtitle. */
 function splitTitle(raw: string) {
   const t = (raw || "").replace(/\s*Project Description\s*$/i, "").trim();
-  const m = t.match(/^(.+?)\s*[–—-]\s*(.+)$/);
+  const m = t.match(/^(.+?)\s+[–—-]\s+(.+)$/);
   return m ? { name: m[1].trim(), sub: m[2].trim() } : { name: t, sub: "" };
 }
 
-// Clean industry groups derived from each project's title + category.
-const INDUSTRIES: { id: string; label: string; match: RegExp }[] = [
-  { id: "hospitality", label: "Hospitality & travel", match: /hotel|stay|tour|travel|bus|bike|rental|ride|event/i },
-  { id: "commerce", label: "E-commerce & retail", match: /e-?commerce|ecom|saree|streetwear|marketplace|clothing|collection|vendor/i },
-  { id: "health", label: "Healthcare & wellness", match: /health|hospital|hms|hospozen|fitness|gym|salon/i },
-  { id: "food", label: "Food & restaurants", match: /food|restaurant/i },
-  { id: "business", label: "Business software", match: /hr|hrms|fleet|lms|learn|edtech|erp|crm/i },
+// Project types, read from each project's category. A project can belong to more than one.
+const TYPES: { id: string; label: string; badge: string; match: RegExp }[] = [
+  { id: "websites", label: "Websites", badge: "Website", match: /web/i },
+  { id: "apps", label: "Apps", badge: "App", match: /mobile|android|ios|\bapps?\b/i },
+  { id: "desktop", label: "Desktop applications", badge: "Desktop", match: /desktop/i },
 ];
-const industryLabel = (p: any) => INDUSTRIES.find((g) => g.match.test(`${p.title} ${p.category}`))?.label ?? "Software";
-const industryOf = (p: any) => INDUSTRIES.find((g) => g.match.test(`${p.title} ${p.category}`))?.id ?? "other";
+const typesOf = (p: any) => TYPES.filter((t) => t.match.test(p.category || ""));
+const typeLabel = (p: any) => typesOf(p).map((t) => t.badge).join(" · ") || "Software";
 
 const Portfolio = () => {
   const reduce = useReducedMotion();
@@ -42,22 +40,13 @@ const Portfolio = () => {
   const isReal = live.length > 0;
 
   const [tab, setTab] = useState("all");
-  const [q, setQ] = useState("");
 
-  const tabs = useMemo(() => {
-    const counts: Record<string, number> = {};
-    projects.forEach((p) => { const k = industryOf(p); counts[k] = (counts[k] || 0) + 1; });
-    return [
-      { id: "all", label: "All work", n: projects.length },
-      ...INDUSTRIES.filter((g) => counts[g.id]).map((g) => ({ id: g.id, label: g.label, n: counts[g.id] })),
-      ...(counts.other ? [{ id: "other", label: "Other", n: counts.other }] : []),
-    ];
-  }, [projects]);
+  const tabs = useMemo(() => [
+    { id: "all", label: "All work", n: projects.length },
+    ...TYPES.map((t) => ({ id: t.id, label: t.label, n: projects.filter((p) => t.match.test(p.category || "")).length })),
+  ], [projects]);
 
-  const shown = projects.filter((p) => {
-    const s = q.trim().toLowerCase();
-    return (tab === "all" || industryOf(p) === tab) && (!s || `${p.title} ${p.category} ${(p.technologies || []).join(" ")}`.toLowerCase().includes(s));
-  });
+  const shown = projects.filter((p) => tab === "all" || typesOf(p).some((t) => t.id === tab));
 
   const withDemo = live.filter((p) => p.demoUrl).length;
   const withStore = live.filter((p) => p.playStoreUrl || p.appStoreUrl).length;
@@ -122,7 +111,7 @@ const Portfolio = () => {
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           {/* Filters + search */}
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div role="tablist" aria-label="Filter by industry" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+            <div role="tablist" aria-label="Filter by project type" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
               {tabs.map((t) => (
                 <button
                   key={t.id}
@@ -138,11 +127,6 @@ const Portfolio = () => {
                 </button>
               ))}
             </div>
-            <label className="relative lg:w-72">
-              <span className="sr-only">Search projects</span>
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[hsl(var(--ink-soft))]" aria-hidden="true" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Search by name or tech" className="h-10 w-full rounded-full border border-[hsl(var(--thread))] bg-white pl-10 pr-4 text-sm focus:border-[hsl(var(--indigo))] focus:outline-none" />
-            </label>
           </div>
 
           {isLoading && projects.length === 0 ? (
@@ -156,7 +140,7 @@ const Portfolio = () => {
           ) : projects.length === 0 ? (
             <div className="mt-10"><StateMessage>New case studies are on the way. <Link to="/contact" className="font-semibold text-[hsl(var(--ink))] underline">Talk to us about your project</Link></StateMessage></div>
           ) : shown.length === 0 ? (
-            <div className="mt-10"><StateMessage>No projects match that search. <button onClick={() => { setQ(""); setTab("all"); }} className="font-semibold text-[hsl(var(--ink))] underline">Show all work</button></StateMessage></div>
+            <div className="mt-10"><StateMessage>No projects in this category yet. <button onClick={() => setTab("all")} className="font-semibold text-[hsl(var(--ink))] underline">Show all work</button></StateMessage></div>
           ) : (
             <ul className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {shown.map((p, i) => {
@@ -181,7 +165,7 @@ const Portfolio = () => {
                       <Wrap className="relative block overflow-hidden rounded-[22px] bg-[hsl(var(--sky-soft))]">
                         <img src={getOptimizedImageUrl(p.image?.url)} alt="" loading={i < 3 ? "eager" : "lazy"} className="aspect-[16/11] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]" />
                         <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/25 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-                        <span className="absolute left-3 top-3 inline-flex items-center rounded-full bg-white/90 px-3 py-1 text-xs font-semibold shadow-sm backdrop-blur-sm">{industryLabel(p)}</span>
+                        <span className="absolute left-3 top-3 inline-flex items-center rounded-full bg-white/90 px-3 py-1 text-xs font-semibold shadow-sm backdrop-blur-sm">{typeLabel(p)}</span>
                         {p.demoUrl && (
                           <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#111]/85 px-2.5 py-1 text-xs font-semibold text-white shadow-sm backdrop-blur-sm">
                             <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70 motion-reduce:animate-none" /><span className="relative h-1.5 w-1.5 rounded-full bg-emerald-400" /></span> Live

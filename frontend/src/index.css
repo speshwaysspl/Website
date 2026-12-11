@@ -305,3 +305,13 @@ All colors MUST be HSL.
 .stack-marquee:hover { animation-play-state: paused; }
 @keyframes stack-marquee { from { transform: translateX(0); } to { transform: translateX(calc(-50% - 6px)); } }
 @media (prefers-reduced-motion: reduce) { .stack-marquee { animation: none; } }
+
+/* After-launch section: endless status rows, floating visitors, dropping lead toasts */
+.care-stage{-webkit-mask-image:linear-gradient(transparent,#000 16% 84%,transparent);mask-image:linear-gradient(transparent,#000 16% 84%,transparent)}
+.care-track{animation:care-down 16s linear infinite}
+@keyframes care-down{from{transform:translateY(-50%)}to{transform:translateY(0)}}
+.leads-float{transform-box:fill-box;animation:leads-float 5s ease-in-out var(--d,0s) infinite alternate}
+@keyframes leads-float{from{transform:translateY(-3px)}to{transform:translateY(3px)}}
+.leads-toast{opacity:0;animation:leads-toast 4.2s linear var(--d,0s) infinite both}
+@keyframes leads-toast{0%{opacity:0;transform:translateY(-6px) scale(.9)}5%,33%{opacity:1;transform:none}38%,66%{opacity:.6;transform:translateY(30px) scale(.94)}71%{opacity:.25;transform:translateY(54px) scale(.88)}95%,100%{opacity:0;transform:translateY(54px) scale(.88)}}
+@media (prefers-reduced-motion:reduce){.care-track,.leads-float{animation:none}.leads-toast{animation:none}.leads-toast:first-child{opacity:1}}

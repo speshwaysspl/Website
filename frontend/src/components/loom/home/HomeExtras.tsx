@@ -56,38 +56,69 @@ export function Testimonials() {
   );
 }
 
-/* ── FAQ: top client questions from the shared FAQ data ── */
+/* ── FAQ: top client questions from the shared FAQ data ──
+   Stacked cards on a dark frame; the open answer appears as a reply from Speshway. */
 export function HomeFAQ() {
   const reduce = useReducedMotion();
   const [open, setOpen] = useState<number | null>(0);
   const items = faqs.filter((f) => f.category !== "trust").slice(0, 6);
   return (
     <section aria-labelledby="home-faq-title" className="py-16 lg:py-24">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-16">
-        <div>
-          <h2 id="home-faq-title" className={H2}>Questions clients ask</h2>
-          <p className="mt-4 text-lg text-[hsl(var(--ink-soft))]">Straight answers before you get in touch.</p>
-          <Link to="/faq" className="mt-6 inline-flex min-h-[44px] items-center gap-2 font-semibold text-[hsl(var(--indigo))] hover:underline">See all questions <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+        <div className="lg:sticky lg:top-32 lg:self-start">
+          <h2 id="home-faq-title" className="text-[clamp(2.5rem,5vw,4.5rem)] font-extrabold leading-[1.02] tracking-[-0.035em]">Questions clients ask.</h2>
+          <p className="mt-6 max-w-[38ch] text-lg leading-relaxed text-[hsl(var(--ink-soft))]">Straight answers before you get in touch. Still have a question? Talk to our team.</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link to="/contact" className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[#111] px-6 font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111]">Ask us a question <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+            <Link to="/faq" className="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[hsl(var(--thread))] px-6 font-medium transition-colors hover:border-[#111]">See all questions</Link>
+          </div>
         </div>
-        <ul className="divide-y divide-[hsl(var(--thread))] border-y border-[hsl(var(--thread))]">
+
+        <ul className="space-y-5">
           {items.map((f, k) => {
             const isOpen = open === k;
             return (
-              <li key={f.question}>
-                <h3>
-                  <button type="button" aria-expanded={isOpen} aria-controls={`faq-a-${k}`} onClick={() => setOpen(isOpen ? null : k)} className="flex min-h-[64px] w-full items-center justify-between gap-6 py-4 text-left text-lg font-semibold">
-                    {f.question}
-                    <Plus className={`h-5 w-5 shrink-0 transition-transform duration-300 ${isOpen ? "rotate-45" : ""}`} aria-hidden="true" />
-                  </button>
-                </h3>
-                <AnimatePresence initial={false}>
-                  {isOpen && (
-                    <motion.div id={`faq-a-${k}`} initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
-                      <p className="max-w-[65ch] pb-5 text-[15px] leading-relaxed text-[hsl(var(--ink-soft))]">{f.answer}</p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </li>
+              <motion.li key={f.question} {...rise(reduce, k % 3)} className="rounded-[34px] border border-[#e4e4e0] bg-[#efefec] p-[7px]">
+                {/* Dark frame */}
+                <div className="overflow-hidden rounded-[28px] bg-[#161616] bg-[radial-gradient(rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:4px_4px]">
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div id={`faq-a-${k}`} role="region" initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
+                        <div className="mx-4 mt-4 -mb-3 rounded-t-[20px] border-2 border-b-0 border-[hsl(var(--sky))] bg-white px-6 pb-9 pt-5 sm:mx-5 sm:mt-5">
+                          <p className="flex items-center gap-2.5 text-[15px] font-bold">
+                            <img src="/logo.svg" alt="" className="h-8 w-8 rounded-full border border-[hsl(var(--thread))] bg-white p-1" />
+                            Speshway team
+                          </p>
+                          <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-[hsl(var(--ink-soft))]">{f.answer}</p>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  {/* Light card with folder tab */}
+                  <div className="relative mt-[30px] rounded-b-[28px] rounded-tr-[24px] bg-[#f5f5f3]">
+                    <div aria-hidden="true" className="pointer-events-none absolute -top-[22px] left-0 flex h-[22px] w-[52%] max-w-[300px] text-[#f5f5f3]">
+                      <span className="h-full flex-1 rounded-tl-[24px] bg-current" />
+                      <svg viewBox="0 0 64 22" preserveAspectRatio="none" className="-ml-px h-full w-16 shrink-0 fill-current"><path d="M0 0C24 0 30 22 64 22H0Z" /></svg>
+                    </div>
+                    <h3>
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-controls={`faq-a-${k}`}
+                        onClick={() => setOpen(isOpen ? null : k)}
+                        className="group relative flex min-h-[88px] w-full items-center gap-5 rounded-b-[28px] px-5 py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[hsl(var(--indigo))] sm:gap-8 sm:px-7"
+                      >
+                        <span className="tabular min-w-[2.6em] shrink-0 text-2xl font-extrabold leading-none tracking-normal sm:text-[1.9rem]" aria-hidden="true">{String(k + 1).padStart(2, "0")}</span>
+                        <span className="min-w-0 flex-1 text-lg font-semibold leading-snug sm:text-xl">{f.question}</span>
+                        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-colors duration-300 sm:h-14 sm:w-14 ${isOpen ? "bg-[hsl(var(--sky))] text-[hsl(var(--indigo))]" : "bg-[#111] text-white group-hover:bg-[#333]"}`}>
+                          <Plus className={`h-5 w-5 transition-transform duration-300 ${isOpen ? "rotate-45" : ""}`} aria-hidden="true" />
+                        </span>
+                      </button>
+                    </h3>
+                  </div>
+                </div>
+              </motion.li>
             );
           })}
         </ul>

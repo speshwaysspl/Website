@@ -9,12 +9,12 @@ import { LandingAccordionItem } from "@/components/ui/interactive-image-accordio
 import { btn } from "@/components/loom/Page";
 import AppShowcase from "@/components/loom/home/AppShowcase";
 import ProcessTimeline from "@/components/loom/home/ProcessTimeline";
+import AfterLaunch from "@/components/loom/home/AfterLaunch";
 import EstimateTool from "@/components/loom/home/EstimateTool";
 import { Testimonials, HomeFAQ, LatestPosts, CareersTeaser } from "@/components/loom/home/HomeExtras";
 import WhyChoose from "@/components/loom/WhyChoose";
 import PlatformCarousel from "@/components/loom/PlatformCarousel";
 import TechStack from "@/components/loom/TechStack";
-import RecentWork from "@/components/loom/RecentWork";
 import HowWeWork from "@/components/loom/HowWeWork";
 import Hero01 from "@/components/originkit/hero-01";
 import api from "@/lib/api";
@@ -167,11 +167,6 @@ const Home = () => {
     }),
   });
 
-  const { data: projects, isLoading: projectsLoading, isError: projectsError } = useQuery({
-    queryKey: ["projects", "latest"],
-    queryFn: () => api.get("/portfolios").then((res) => (Array.isArray(res.data) ? res.data : res.data?.data || []).slice(0, 3)),
-  });
-
   const activeClients = clients.filter((c) => c.isActive && c.logo);
 
   return (
@@ -225,8 +220,7 @@ const Home = () => {
         <WhyChoose />
         <EstimateTool />
         <ProcessTimeline />
-        {/* ───────── Recent work: hover-reveal project index ───────── */}
-        <RecentWork projects={projects} loading={projectsLoading} error={projectsError} />
+        <AfterLaunch />
         <PlatformCarousel />
         <Testimonials />
         <LatestPosts />
