@@ -1,6 +1,11 @@
 import axios from 'axios';
 
-const RAW_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
+// On the live site, call the API on our own domain (speshway.com/api proxies to the backend).
+// A separate backend domain gets blocked by some networks, ad blockers and antivirus filters.
+const ON_LIVE_SITE = typeof window !== 'undefined' && /(^|\.)speshway\.com$/i.test(window.location.hostname);
+const RAW_BASE_URL = ON_LIVE_SITE
+  ? `${window.location.origin}/api`
+  : import.meta.env.VITE_API_URL || 'http://localhost:5001';
 const API_BASE_URL = RAW_BASE_URL.endsWith('/api')
   ? RAW_BASE_URL
   : `${RAW_BASE_URL.replace(/\/+$/, '')}/api`;
